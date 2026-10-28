@@ -208,3 +208,6 @@ gtquality.powder_cell.types=Materials: %s / 63
 gtquality.powder_cell.remainder=Remainder %s: %s/%s item (input only)
 gtquality.powder_cell.workbench=Mark powder forms in a Cell Workbench to select outputs. First slot wins.
 gtquality.powder_cell.inverter=Inverter Card: accept only marked materials, in any powder form. No card: accept all powders.
+gtquality.drill.single=Single block
+gtquality.drill.name=%s [%s]
+gtquality.drill.tooltip=Sneak + right-click a block to cycle modes.

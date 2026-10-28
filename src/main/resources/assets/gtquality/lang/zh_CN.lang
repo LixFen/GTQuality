@@ -208,3 +208,6 @@ gtquality.powder_cell.types=材料种类：%s / 63
 gtquality.powder_cell.remainder=余量 %s：%s/%s件（仅可存入）
 gtquality.powder_cell.workbench=在元件工作台标记粉末以选择输出形态；同材料以最靠前槽位为准。
 gtquality.powder_cell.inverter=反相卡：仅接受已标记材料的各种粉末形态；未装卡时接受所有粉末。
+gtquality.drill.single=单块
+gtquality.drill.name=%s [%s]
+gtquality.drill.tooltip=潜行右键方块切换模式；

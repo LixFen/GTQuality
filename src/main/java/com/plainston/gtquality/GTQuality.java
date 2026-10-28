@@ -21,6 +21,7 @@ import com.plainston.gtquality.mold.MoldTooltip;
 import com.plainston.gtquality.movement.ScaffoldClimb;
 import com.plainston.gtquality.render.PipeFlowTexture;
 import com.plainston.gtquality.render.ToolBarRenderer;
+import com.plainston.gtquality.tools.DrillInteraction;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
@@ -183,6 +184,8 @@ public class GTQuality {
             .bus()
             .register(new MoldPackets());
         MoldInteraction.install();
+        DrillInteraction.install();
+        MinecraftForge.EVENT_BUS.register(new DrillInteraction());
         FMLCommonHandler.instance()
             .bus()
             .register(new CircuitPackets());

@@ -7,6 +7,8 @@
   "target": "@env(DEFAULT)",
   "compatibilityLevel": "JAVA_8",
   "mixins": [
+    "tools.DrillMiningMixin",
+    "tools.DrillNameMixin",
     "pipes.OneWayFluidPipeMixin",
     "generators.BurningBoxAirMixin",
     "inventories.MassStorageFormMixin",
