@@ -40,7 +40,7 @@ import gregapi.data.CS;
     version = Tags.VERSION,
     name = "GTQuality",
     acceptedMinecraftVersions = "[1.7.10]",
-    dependencies = "required-after:gregtech;after:appliedenergistics2")
+    dependencies = "required-after:gregtech;after:appliedenergistics2;after:NotEnoughItems@[2.8.164-GTNH,)")
 public class GTQuality {
 
     public static final String MODID = "gtquality";
@@ -60,6 +60,7 @@ public class GTQuality {
     public static boolean neiWorldgenDisplay;
     public static boolean neiMultiblockPreview;
     public static boolean neiItemGroups;
+    public static boolean neiMachineRecipeLayout;
     public static boolean fixAngelicaUnicodeFont;
     public static float scaffoldClimbUpSpeed;
     public static float scaffoldClimbDownSpeed;
@@ -138,6 +139,11 @@ public class GTQuality {
             true,
             "Group GT6 machines, building blocks, components, food, books and fluid displays in NEI. "
                 + "Requires a game restart.");
+        neiMachineRecipeLayout = config.getBoolean(
+            "neiMachineRecipeLayout",
+            "client",
+            true,
+            "Show GT6 machine recipes with independent JEI-style slot layouts in GTNH NEI. Requires a game restart.");
         fixAngelicaUnicodeFont = config.getBoolean(
             "fixAngelicaUnicodeFont",
             "client",

@@ -32,6 +32,7 @@ GTQuality 是面向 Minecraft 1.7.10、Forge 和 GregTech 6 的辅助模组，�
 - **WDMla 集成**：提供 GT6 机器状态、物品内容、配方进度与产物、材料和储罐等信息，也注册 GT6 储存与采掘提示。WDMla 为可选依赖；`wdmlaIntegration` 可关闭全部 GTQuality 的 WDMla 注册。若开启此项，建议移除[OO](https://github.com/exzhawk/OmniOcular)中GT6的脚本。
 - **工具与电池状态条**：用GTM进度条显示工具耐久和充能；GT6 电池在物品图标底部显示单独的渐变能量条，优先使用电池组件填充流体的颜色，无填充流体时使用电池自身颜色。安装 DuraDisplay 时，此渲染功能不会启用。
 - **NEI 集成**：在 NEI Catalyst 支持 GT6 配方 handler；并提供高级工作台的配方填充支持。过滤器的 GUI 支持拖入 NEI 幻影物品。
+- **机器配方独立布局**：移植 GTQualityNeo 的 JEI 风格槽位布局，在 GTNH NEI 中按输入、输出分别排列物品与流体，显示耗时、能耗、概率产物与特殊条件。使用 GT5u 风格的配方卡背景。NEI 为可选依赖，安装时需使用 `2.8.164-GTNH` 或更新版本。通过 `client.neiMachineRecipeLayout` 关闭后恢复 GT6 原有页面，需重启游戏。
 - **GT6 物品折叠组**：自动将同种机器、容器、管线和多方块部件的不同材料或等级归组.
 - **GT6 多方块预览**：安装 BlockRenderer6343 及其依赖后，在 NEI 中对 GT6 多方块控制器查询配方或用途，可查看结构模型和所需部件；对部件查询用途可反查对应结构。
 - **GT6 资源生成页面**：在 NEI 中对矿石查询配方或用途，可查看其资源生成页。可通过 `client.neiWorldgenDisplay` 配置关闭此功能。
@@ -58,6 +59,7 @@ GTQuality 是面向 Minecraft 1.7.10、Forge 和 GregTech 6 的辅助模组，�
 | `wdmlaIntegration` | `client` | `true` | 启用 GTQuality 的 WDMla HUD、储存和采掘提示注册。关闭后需重启游戏。 |
 | `neiMultiblockPreview` | `client` | `true` | 安装 BlockRenderer6343 时启用 GT6 多方块结构预览。关闭后需重启游戏。 |
 | `neiItemGroups` | `client` | `true` | 将 GT6 同类机器的材料、等级变体及材料前缀物品加入 NEI 折叠组，需重启游戏。 |
+| `neiMachineRecipeLayout` | `client` | `true` | 使用独立的 JEI 风格机器配方槽位布局；关闭后恢复 GT6 原有页面，需重启游戏。 |
 | `allowObstructedInteraction` | `general` | `true` | 禁用 GT6 的机器遮挡检查。 |
 | `guiFluidInteraction` | `general` | `true` | 启用通过机器 GUI 流体槽进行的容器灌注和抽取。 |
 | `oneWayFluidPipes` | `general` | `true` | 启用潜行扳手右键设置流体管道端口只出不进；关闭时暂停限制并保留存档设置。 |

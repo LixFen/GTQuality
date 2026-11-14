@@ -47,6 +47,7 @@ public class NEI_GTQualityConfig implements IConfigureNEI {
 
     @SubscribeEvent
     public void onNEIConfigsLoaded(NEIConfigsLoadedEvent event) {
+        if (GTQuality.neiMachineRecipeLayout) MachineNEIHandler.register();
         // NEI loads its default catalysts after loadConfig(). Replace them only once that load has completed.
         Map<String, List<ItemStack>> machinesByHandler = new LinkedHashMap<>();
         for (RecipeMap recipeMap : RecipeMap.RECIPE_MAP_LIST) {
