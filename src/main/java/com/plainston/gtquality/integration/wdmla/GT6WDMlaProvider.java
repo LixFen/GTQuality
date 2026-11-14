@@ -21,6 +21,7 @@ import com.gtnewhorizons.wdmla.api.provider.IServerDataProvider;
 import com.gtnewhorizons.wdmla.api.ui.IComponent;
 import com.gtnewhorizons.wdmla.api.ui.ITooltip;
 import com.gtnewhorizons.wdmla.api.ui.MessageType;
+import com.gtnewhorizons.wdmla.config.General;
 import com.gtnewhorizons.wdmla.impl.ui.ThemeHelper;
 import com.gtnewhorizons.wdmla.impl.ui.component.FluidComponent;
 import com.gtnewhorizons.wdmla.impl.ui.component.HPanelComponent;
@@ -183,6 +184,7 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
             writeRecipeOutputs((MultiTileEntityBasicMachine) tile, data);
         }
         writeMachineState(tile, data);
+        writeEnergyAverages(tile, data);
         if (tile instanceof MultiTileEntityMultiBlockPart) {
             writeMultiblockPartData((MultiTileEntityMultiBlockPart) tile, data);
         }
@@ -445,6 +447,29 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
     private static void writeBasicMachineData(MultiTileEntityBasicMachine machine, NBTTagCompound data) {
         data.setLong("gt.progress", machine.mProgress);
         data.setLong("gt.maxprogress", machine.mMaxProgress);
+        if (machine instanceof RecipeTiming.Access) {
+            RecipeTiming timing = ((RecipeTiming.Access) machine).gtquality$getRecipeTiming();
+            boolean running = machine.mRunning && !machine.mStopped
+                && !(machine.mSpecialIsStartEnergy && machine.mChargeRequirement > 0)
+                && (machine.mMaxProgress <= 0 || machine.mProgress < machine.mMaxProgress);
+            long power = timing.getPower(
+                machine.getWorldObj()
+                    .getTotalWorldTime(),
+                running);
+            long work = machine.mMaxProgress > 0 ? machine.mMaxProgress : timing.getWork();
+            data.setLong("gtquality.recipe.power", power);
+            data.setLong(
+                "gtquality.recipe.input_power",
+                timing.getInputPower(machine.getWorldObj().getTotalWorldTime()));
+            data.setLong("gtquality.recipe.work", work);
+            if (timing.getBatchSize() > 0 && timing.getDuration() > 0) {
+                data.setDouble("gtquality.recipe.rate", timing.rate(power, work));
+                if (machine.mInputMax > 0) {
+                    data.setLong("gtquality.recipe.max_power", machine.mInputMax);
+                    data.setDouble("gtquality.recipe.max_rate", timing.rate(machine.mInputMax, work));
+                }
+            }
+        }
         if (machine instanceof IMultiTileEntity) {
             data.setInteger("gt.mte.id", ((IMultiTileEntity) machine).getMultiTileEntityID());
         }
@@ -698,6 +723,19 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
         return names.toString();
     }
 
+    private static void writeEnergyAverages(TileEntity tile, NBTTagCompound data) {
+        TagData type = EnergyAverages.type(tile);
+        boolean wire = tile instanceof MultiTileEntityWireElectric;
+        if (!(tile instanceof EnergyWindow.Access) || (!wire && type == null)) return;
+        EnergyWindow window = ((EnergyWindow.Access) tile).gtquality$getEnergyWindow();
+        long now = tile.getWorldObj().getTotalWorldTime();
+        data.setDouble("gtquality.energy.output", window.output(now));
+        if (!wire) {
+            data.setDouble("gtquality.energy.generated", window.generated(now));
+            data.setString("gtquality.energy.unit", type.getLocalisedNameShort());
+        }
+    }
+
     private static boolean isSupported(TileEntity tile) {
         return tile instanceof MultiTileEntityBasicMachine || tile instanceof MultiTileEntitySmeltery
             || tile instanceof MultiTileEntityCrucible
@@ -723,7 +761,8 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
             || tile instanceof MultiTileEntityBush
             || tile instanceof MultiTileEntityMold
             || tile instanceof MultiTileEntityCokeOven
-            || tile instanceof MultiTileEntityTank;
+            || tile instanceof MultiTileEntityTank
+            || EnergyAverages.type(tile) != null;
     }
 
     private static boolean hasDirectDetails(TileEntity tile) {
@@ -740,6 +779,7 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
             else appendInterfaceMachineState(tooltip, data);
         }
         if (tile instanceof MultiTileEntityBasicMachine) appendBasicMachineInfo(tooltip, data);
+        appendEnergyAverages(tooltip, data);
 
         if (tile instanceof MultiTileEntitySmeltery || tile instanceof MultiTileEntityCrucible) {
             addLine(
@@ -775,6 +815,9 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
             addLine(tooltip, "transfer_ru", data.getLong("gt.transfer.ru") + " RU/t");
         } else if (tile instanceof MultiTileEntityWireElectric) {
             addLine(tooltip, "transfer_eu", data.getLong("gt.transfer.eu") + " EU/t");
+            if (data.hasKey("gtquality.energy.output")) {
+                addLine(tooltip, "current", averageText(data.getDouble("gtquality.energy.output"), "A"));
+            }
         } else if (tile instanceof MultiTileEntityFluidSpring) {
             FluidStack fluid = getFluid(data, "gt.spring");
             if (fluid != null) {
@@ -1090,13 +1133,56 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
         addItem(tooltip, "crop_output", getItem(data, "gt.value"));
     }
 
+    private static void appendEnergyAverages(ITooltip tooltip, NBTTagCompound data) {
+        if (!data.hasKey("gtquality.energy.unit")) return;
+        double generated = data.getDouble("gtquality.energy.generated");
+        double output = data.getDouble("gtquality.energy.output");
+        String unit = data.getString("gtquality.energy.unit") + "/t";
+        EnergyWindow.Lines lines = EnergyWindow.lines(generated, output);
+        if (lines == EnergyWindow.Lines.MERGED) {
+            tooltip.child(ThemeHelper.INSTANCE.info(averageText(generated, unit)));
+        } else {
+            if (lines == EnergyWindow.Lines.GENERATED || lines == EnergyWindow.Lines.BOTH) {
+                addLine(tooltip, "energy_generated", averageText(generated, unit));
+            }
+            if (lines == EnergyWindow.Lines.OUTPUT || lines == EnergyWindow.Lines.BOTH) {
+                addLine(tooltip, "energy_output", averageText(output, unit));
+            }
+        }
+    }
+
+    private static String averageText(double value, String unit) {
+        return RecipeTiming.number(value) + unit + " (" + tr("average_1s") + ")";
+    }
+
     private static void appendBasicMachineInfo(ITooltip tooltip, NBTTagCompound data) {
         boolean active = data.getBoolean(RECIPE_ACTIVE);
         boolean completed = data.getBoolean(RECIPE_COMPLETED);
         if (active || completed) {
-            long maxProgress = Math.max(1, data.getLong("gt.maxprogress"));
+            long maxProgress = Math
+                .max(1, active ? data.getLong("gt.maxprogress") : data.getLong("gtquality.recipe.work"));
             long progress = completed && !active ? maxProgress : data.getLong("gt.progress");
-            addRecipeProgress(tooltip, progress, maxProgress);
+            addRecipeProgress(tooltip, progress, maxProgress, data.getLong("gtquality.recipe.power"));
+            if (data.hasKey("gtquality.recipe.rate")) {
+                double rate = data.getDouble("gtquality.recipe.rate");
+                int normal = General.currentTheme.get()
+                    .textColor(MessageType.INFO);
+                int color = RecipeTiming.rateColor(rate, normal);
+                long maxPower = data.getLong("gtquality.recipe.max_power");
+                boolean hasMaximum = maxPower > 0 && data.hasKey("gtquality.recipe.max_rate");
+                HPanelComponent row = new HPanelComponent();
+                row.text(tr("effective_rate") + ": ");
+                row.child(new TextComponent(RecipeTiming.number(rate) + "x").style(new TextStyle().color(color)));
+                String maximumRate = hasMaximum
+                    ? "/" + RecipeTiming.number(data.getDouble("gtquality.recipe.max_rate")) + "x"
+                    : "";
+                row.child(new TextComponent(maximumRate + " (").style(new TextStyle().color(normal)));
+                row.child(new TextComponent(data.getLong("gtquality.recipe.input_power") + "GUt")
+                    .style(new TextStyle().color(color)));
+                String maximumPower = hasMaximum ? "/" + maxPower + "GUt" : "";
+                row.child(new TextComponent(maximumPower + ")").style(new TextStyle().color(normal)));
+                tooltip.child(row);
+            }
 
             Map<Integer, ItemStack> itemOutputs = getItemList(data.getTagList(RECIPE_ITEM_OUTPUTS, 10));
             addRecipeItems(tooltip, "recipe_item_outputs", itemOutputs);
@@ -1207,11 +1293,14 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
         addProgressGauge(tooltip, key, amount(fluid), capacity, fluid);
     }
 
-    private static void addRecipeProgress(ITooltip tooltip, long current, long max) {
+    private static void addRecipeProgress(ITooltip tooltip, long current, long max, long power) {
         long safeMax = Math.max(1, max);
         long safeCurrent = Math.max(0, Math.min(current, safeMax));
         long percentage = Math.round(safeCurrent * 100.0 / safeMax);
-        String description = tr("progress_short") + ": " + percentage + "%";
+        String description = tr("progress_short") + ": "
+            + percentage
+            + "% "
+            + RecipeTiming.times(safeCurrent, safeMax, power);
         tooltip.child(
             new ProgressComponent(safeCurrent, safeMax).style(new ProgressStyle())
                 .child(new TextComponent(description).padding(new Padding(2, 1, 2, 3))));

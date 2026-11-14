@@ -83,7 +83,11 @@ public final class ToolBarRenderer implements IItemRenderer {
             left = 0x7a0000;
             right = 0xff1b1b;
         }
-        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LIGHTING_BIT);
+        drawGradientBar(x, y, width, left, right);
+    }
+
+    public static void drawGradientBar(int x, int y, int width, int left, int right) {
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LIGHTING_BIT | GL11.GL_CURRENT_BIT);
         int shadeModel = GL11.glGetInteger(GL11.GL_SHADE_MODEL);
         GL11.glShadeModel(GL11.GL_SMOOTH);
         GL11.glDisable(GL11.GL_TEXTURE_2D);

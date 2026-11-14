@@ -7,6 +7,14 @@
   "target": "@env(DEFAULT)",
   "compatibilityLevel": "JAVA_8",
   "mixins": [
+    "machines.RecipeTimingMixin",
+    "machines.EnergyWindowMixin",
+    "generators.EnergyOutputAverageMixin",
+    "generators.ConverterAverageMixin",
+    "generators.HeatExchangerAverageMixin",
+    "generators.LightningAverageMixin",
+    "generators.FusionAverageMixin",
+    "pipes.WireCurrentAverageMixin",
     "tools.DrillMiningMixin",
     "tools.DrillNameMixin",
     "pipes.OneWayFluidPipeMixin",
@@ -19,6 +27,7 @@
     "multiblocks.CrucibleTopTextureMixin"
   ],
   "client": [
+    "client.BatteryBarMixin",
     "client.SensorWireBendMixin",
     "client.MultiblockPreviewCaptureMixin",
     "client.AngelicaUnicodeFontMixin"

@@ -73,7 +73,7 @@ public class GTQuality {
             "gtmToolBars",
             "client",
             true,
-            "Replace GT6 tool charge and durability icons with GTM-style bars in GUIs.");
+            "Show GTM-style tool durability/charge bars and fluid-colored battery charge bars in GUIs.");
         sensorWireConnections = config.getBoolean(
             "sensorWireConnections",
             "client",
