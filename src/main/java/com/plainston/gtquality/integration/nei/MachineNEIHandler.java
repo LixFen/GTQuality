@@ -10,6 +10,8 @@ import net.minecraftforge.fluids.FluidStack;
 
 import org.lwjgl.opengl.GL11;
 
+import com.plainston.gtquality.GTQuality;
+
 import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.drawable.DrawableBuilder;
@@ -145,14 +147,23 @@ public final class MachineNEIHandler extends NEI_RecipeMap {
     }
 
     private void arrangeRecipes() {
+        if (GTQuality.neiFluidVariants || GTQuality.neiOreDictVariants) {
+            List<Recipe> recipes = new ArrayList<>();
+            for (CachedRecipe cached : arecipes) recipes.add(((CachedDefaultRecipe) cached).mRecipe);
+            List<Recipe> cards = RecipeVariants
+                .group(recipes, new RecipeVariants.Mode(GTQuality.neiFluidVariants, GTQuality.neiOreDictVariants));
+            arecipes.clear();
+            for (Recipe card : cards) arecipes.add(new CachedDefaultRecipe(card));
+        }
         for (CachedRecipe cached : arecipes) {
             CachedDefaultRecipe page = (CachedDefaultRecipe) cached;
             Recipe recipe = page.mRecipe;
             page.mInputs.clear();
             page.mOutputs.clear();
             for (int i = 0; i < layout.inputItems; i++) {
-                Object input = recipe.getRepresentativeInput(i);
-                if (input != null) page.mInputs.add(stack(input, layout.slot(false, false, i), 0, 0));
+                List<ItemStack> options = RecipeVariants.itemOptions(recipe, i);
+                if (!options.isEmpty())
+                    page.mInputs.add(stack(options.toArray(new ItemStack[0]), layout.slot(false, false, i), 0, 0));
             }
             if (recipe.mSpecialItems != null) page.mInputs.add(stack(recipe.mSpecialItems, layout.special(), 0, 0));
             for (int i = 0; i < layout.outputItems; i++) {
@@ -160,8 +171,8 @@ public final class MachineNEIHandler extends NEI_RecipeMap {
                 if (output != null) page.mOutputs
                     .add(stack(output, layout.slot(true, false, i), recipe.getOutputChance(i), recipe.getMaxChance(i)));
             }
-            fluids(page.mInputs, recipe.mFluidInputs, false, mRecipeMap.mUseBucketSizeIn);
-            fluids(page.mOutputs, recipe.mFluidOutputs, true, mRecipeMap.mUseBucketSizeOut);
+            fluids(page.mInputs, recipe, false, mRecipeMap.mUseBucketSizeIn);
+            fluids(page.mOutputs, recipe, true, mRecipeMap.mUseBucketSizeOut);
         }
     }
 
@@ -175,11 +186,20 @@ public final class MachineNEIHandler extends NEI_RecipeMap {
             maximum);
     }
 
-    private void fluids(List<PositionedStack> stacks, FluidStack[] fluids, boolean output, boolean bucketScale) {
+    private void fluids(List<PositionedStack> stacks, Recipe recipe, boolean output, boolean bucketScale) {
+        FluidStack[] fluids = output ? recipe.mFluidOutputs : recipe.mFluidInputs;
         int count = output ? layout.outputFluids : layout.inputFluids;
         for (int i = 0; i < fluids.length && i < count; i++) {
-            if (fluids[i] != null && fluids[i].getFluid() != null)
-                stacks.add(stack(FL.display(fluids[i], true, false, bucketScale), layout.slot(output, true, i), 0, 0));
+            List<ItemStack> options = new ArrayList<>();
+            List<FluidStack> choices = output ? java.util.Collections.singletonList(fluids[i])
+                : RecipeVariants.inputOptions(recipe, i);
+            for (FluidStack fluid : choices) {
+                if (fluid == null || fluid.getFluid() == null) continue;
+                ItemStack display = FL.display(fluid, true, false, bucketScale);
+                if (display != null) options.add(display);
+            }
+            if (!options.isEmpty())
+                stacks.add(stack(options.toArray(new ItemStack[0]), layout.slot(output, true, i), 0, 0));
         }
     }
 

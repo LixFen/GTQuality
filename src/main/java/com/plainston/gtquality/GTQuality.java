@@ -61,6 +61,8 @@ public class GTQuality {
     public static boolean neiMultiblockPreview;
     public static boolean neiItemGroups;
     public static boolean neiMachineRecipeLayout;
+    public static boolean neiFluidVariants;
+    public static boolean neiOreDictVariants;
     public static boolean fixAngelicaUnicodeFont;
     public static float scaffoldClimbUpSpeed;
     public static float scaffoldClimbDownSpeed;
@@ -144,6 +146,18 @@ public class GTQuality {
             "client",
             true,
             "Show GT6 machine recipes with independent JEI-style slot layouts in GTNH NEI. Requires a game restart.");
+        neiFluidVariants = config.getBoolean(
+            "neiFluidVariants",
+            "client",
+            true,
+            "Combine displayed machine recipes differing only in one fluid input of the same amount. "
+                + "Requires neiMachineRecipeLayout and a game restart.");
+        neiOreDictVariants = config.getBoolean(
+            "neiOreDictVariants",
+            "client",
+            true,
+            "Combine displayed machine recipes using equivalent GT6 Any-material inputs with identical results and costs. "
+                + "Requires neiMachineRecipeLayout and a game restart.");
         fixAngelicaUnicodeFont = config.getBoolean(
             "fixAngelicaUnicodeFont",
             "client",
