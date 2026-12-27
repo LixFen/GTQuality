@@ -79,6 +79,9 @@ dependencies {
     rfg.deobf("com.github.GTNewHorizons:NotEnoughItems:2.8.164-GTNH")
 )
     implementation("com.github.GTNewHorizons:CodeChickenCore:1.4.21:dev")
-    devOnlyNonPublishable("com.github.GTNewHorizons:WDMla:2.8.2:dev")
+    devOnlyNonPublishable("com.github.GTNewHorizons:waila:1.20.4:dev") {
+        transitive = false
+    }
+    compileOnly("com.github.GTNewHorizons:WDMla:2.8.2:dev")
     devOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.24:dev")
 }

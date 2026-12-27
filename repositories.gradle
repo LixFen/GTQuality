@@ -4,4 +4,7 @@ repositories {
     maven {
         url = "https://gregtech.overminddl1.com/"
     }
+    maven {
+        url = "https://jitpack.io"
+    }
 }

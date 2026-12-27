@@ -27,6 +27,7 @@ import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.Mod.EventHandler;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLInterModComms;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.network.NetworkRegistry;
@@ -57,6 +58,10 @@ public class GTQuality {
 
     @EventHandler
     public void init(FMLInitializationEvent event) {
+        FMLInterModComms.sendMessage(
+            "Waila",
+            "register",
+            "com.plainston.gtquality.integration.waila.GT6WailaIntegration.callbackRegister");
         AE2Integration.register();
         if (GTQualityConfig.allowObstructedInteraction) CS.OBSTRUCTION_CHECKS = false;
         NETWORK.registerMessage(MoldPackets.OpenHandler.class, MoldPackets.Open.class, 0, Side.CLIENT);

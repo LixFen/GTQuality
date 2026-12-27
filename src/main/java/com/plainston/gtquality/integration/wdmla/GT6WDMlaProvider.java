@@ -1362,8 +1362,7 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
             row.child(ThemeHelper.INSTANCE.smallItem(stack));
             row.text(String.valueOf(stack.stackSize));
             row.text(StatCollector.translateToLocal("hud.msg.wdmla.item.count"));
-            row.child(
-                ThemeHelper.INSTANCE.info(DisplayUtil.stripSymbols(DisplayUtil.itemDisplayNameShortFormatted(stack))));
+            row.child(ThemeHelper.INSTANCE.info(DisplayUtil.stripSymbols(DisplayUtil.itemDisplayNameShort(stack))));
             list.child(row);
         }
         tooltip.child(list);

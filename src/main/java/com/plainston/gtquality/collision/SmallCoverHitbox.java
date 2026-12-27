@@ -9,6 +9,8 @@ import static gregapi.data.CS.SIDE_Z_POS;
 
 import net.minecraft.tileentity.TileEntity;
 
+import com.plainston.gtquality.misc.TileEntityMappings;
+
 import gregapi.block.multitileentity.MultiTileEntityClassContainer;
 import gregapi.block.multitileentity.MultiTileEntityRegistry;
 import gregapi.cover.ICover;
@@ -53,6 +55,9 @@ public final class SmallCoverHitbox {
         }
         if (replaced == 0)
             throw new IllegalStateException("GT6 connectors were not registered before GTQuality initialized");
+        TileEntityMappings.ensure(InsulatedRedstoneWire.class, "gtquality.insulated_redstone_wire");
+        TileEntityMappings.ensure(RedstoneWire.class, "gtquality.redstone_wire");
+        TileEntityMappings.ensure(FluidPipe.class, "gtquality.fluid_pipe");
     }
 
     private static float[] bounds(TileEntityBase10ConnectorRendered connector) {

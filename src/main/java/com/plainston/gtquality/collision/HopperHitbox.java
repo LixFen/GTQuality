@@ -12,6 +12,8 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 
+import com.plainston.gtquality.misc.TileEntityMappings;
+
 import gregapi.block.multitileentity.IMultiTileEntity.IMTE_CollisionRayTrace;
 import gregapi.block.multitileentity.MultiTileEntityClassContainer;
 import gregapi.block.multitileentity.MultiTileEntityRegistry;
@@ -51,6 +53,8 @@ public final class HopperHitbox {
         }
         if (replaced == 0)
             throw new IllegalStateException("GT6 hoppers were not registered before GTQuality initialized");
+        TileEntityMappings.ensure(Hopper.class, "gtquality.hopper");
+        TileEntityMappings.ensure(QueueHopper.class, "gtquality.queue_hopper");
     }
 
     private static Hit trace(TileEntityBase09FacingSingle hopper, Vec3 start, Vec3 end) {

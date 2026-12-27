@@ -16,6 +16,7 @@ import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidHandler;
 
 import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.misc.TileEntityMappings;
 
 import gregapi.block.multitileentity.IMultiTileEntity.IMTE_AddToolTips;
 import gregapi.block.multitileentity.MultiTileEntityBlock;
@@ -59,6 +60,7 @@ public final class CreativeTank extends TileEntityBase07Paintable implements IFl
             64,
             block,
             UT.NBT.make(CS.NBT_COLOR, 0xAA66FF, CS.NBT_HARDNESS, 5.0F, CS.NBT_RESISTANCE, 10.0F));
+        TileEntityMappings.ensure(CreativeTank.class, "gtquality.creative_tank");
     }
 
     @Override

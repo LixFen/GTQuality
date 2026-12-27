@@ -18,6 +18,7 @@ public final class GTQualityConfig {
     public static boolean circuitSelectorGui;
     public static boolean universalHazmatEnhancement;
     public static boolean wdmlaIntegration;
+    public static boolean wailaIntegration;
     public static boolean neiWorldgenDisplay;
     public static boolean neiMultiblockPreview;
     public static boolean neiItemGroups;
@@ -88,6 +89,11 @@ public final class GTQualityConfig {
             "client",
             true,
             "Enable GTQuality's WDMla HUD, storage, and harvest integrations. Requires a game restart.");
+        wailaIntegration = config.getBoolean(
+            "wailaIntegration",
+            "client",
+            true,
+            "Enable GTQuality's Waila HUD, storage, and harvest integrations. Requires a game restart.");
         neiWorldgenDisplay = config.getBoolean(
             "neiWorldgenDisplay",
             "client",
