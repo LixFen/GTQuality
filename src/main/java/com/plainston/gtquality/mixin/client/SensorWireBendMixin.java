@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.GTQualityConfig;
 import com.plainston.gtquality.render.SensorWireBend;
 import com.plainston.gtquality.render.SensorWireTexture;
 
@@ -53,7 +53,7 @@ public abstract class SensorWireBendMixin extends TileEntityBase09Connector {
 
     @Inject(method = "getRenderPasses2", at = @At("RETURN"), cancellable = true, remap = false)
     private void gtquality$addBends(Block block, boolean[] shouldRender, CallbackInfoReturnable<Integer> cir) {
-        if (!GTQuality.sensorWireConnections) return;
+        if (!GTQualityConfig.sensorWireConnections) return;
         if (!((Object) this instanceof MultiTileEntityWireRedstoneInsulated)) return;
         for (byte side = 0; side < 6; side++) {
             if (gtquality$sensor(side) == null) continue;
@@ -65,7 +65,7 @@ public abstract class SensorWireBendMixin extends TileEntityBase09Connector {
 
     @Inject(method = "usesRenderPass2", at = @At("HEAD"), cancellable = true, remap = false)
     private void gtquality$useBend(int pass, boolean[] shouldRender, CallbackInfoReturnable<Boolean> cir) {
-        if (!GTQuality.sensorWireConnections) return;
+        if (!GTQualityConfig.sensorWireConnections) return;
         if (pass >= 8 && pass < 20) {
             byte side = (byte) ((pass - 8) / 2);
             MultiTileEntitySensor sensor = gtquality$sensor(side);
@@ -82,7 +82,7 @@ public abstract class SensorWireBendMixin extends TileEntityBase09Connector {
     @Inject(method = "getConnectorLength", at = @At("HEAD"), cancellable = true, remap = false)
     private void gtquality$stopFrontAtHub(byte side, DelegatorTileEntity<TileEntity> neighbor,
         CallbackInfoReturnable<Float> cir) {
-        if (!GTQuality.sensorWireConnections) return;
+        if (!GTQualityConfig.sensorWireConnections) return;
         MultiTileEntitySensor sensor = gtquality$sensor(side);
         if (sensor == null || SensorWireBend.isLateral(side, sensor.mFacing)) return;
         double[] diameters = gtquality$diameters(sensor);
@@ -92,7 +92,7 @@ public abstract class SensorWireBendMixin extends TileEntityBase09Connector {
     @Inject(method = "setBlockBounds2", at = @At("HEAD"), cancellable = true, remap = false)
     private void gtquality$bendBounds(Block block, int pass, boolean[] shouldRender,
         CallbackInfoReturnable<Boolean> cir) {
-        if (!GTQuality.sensorWireConnections) return;
+        if (!GTQualityConfig.sensorWireConnections) return;
         if (pass < 8 || pass >= 20) return;
         byte side = (byte) ((pass - 8) / 2);
         MultiTileEntitySensor sensor = gtquality$sensor(side);
@@ -110,7 +110,7 @@ public abstract class SensorWireBendMixin extends TileEntityBase09Connector {
     @Inject(method = "getTexture2", at = @At("HEAD"), cancellable = true, remap = false)
     private void gtquality$bendTexture(Block block, int pass, byte face, boolean[] shouldRender,
         CallbackInfoReturnable<ITexture> cir) {
-        if (!GTQuality.sensorWireConnections) return;
+        if (!GTQualityConfig.sensorWireConnections) return;
         TileEntityBase10ConnectorRendered wire = (TileEntityBase10ConnectorRendered) (Object) this;
         if (pass >= 1 && pass <= 6) {
             MultiTileEntitySensor sensor = gtquality$sensor((byte) (pass - 1));

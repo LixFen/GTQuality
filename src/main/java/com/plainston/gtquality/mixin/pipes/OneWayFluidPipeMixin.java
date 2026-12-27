@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.GTQualityConfig;
 import com.plainston.gtquality.render.PipeFlowTexture;
 
 import gregapi.data.CS;
@@ -49,7 +49,7 @@ public abstract class OneWayFluidPipeMixin extends TileEntityBase10ConnectorRend
     private void gtquality$toggleInput(String tool, long remainingDurability, long quality, Entity player,
         List<String> chat, IInventory playerInventory, boolean sneaking, ItemStack heldStack, byte side, float hitX,
         float hitY, float hitZ, CallbackInfoReturnable<Long> cir) {
-        if (!GTQuality.oneWayFluidPipes || !sneaking || !CS.TOOL_wrench.equals(tool)) return;
+        if (!GTQualityConfig.oneWayFluidPipes || !sneaking || !CS.TOOL_wrench.equals(tool)) return;
         if (isClientSide()) {
             cir.setReturnValue(0L);
             return;
@@ -67,14 +67,15 @@ public abstract class OneWayFluidPipeMixin extends TileEntityBase10ConnectorRend
 
     @Inject(method = "canAcceptFluidsFrom", at = @At("RETURN"), cancellable = true, remap = false)
     private void gtquality$blockInput(byte side, CallbackInfoReturnable<Boolean> cir) {
-        if (GTQuality.oneWayFluidPipes && side >= 0 && side < 6 && (gtquality$disabledInputs & CS.SBIT[side]) != 0)
-            cir.setReturnValue(false);
+        if (GTQualityConfig.oneWayFluidPipes && side >= 0
+            && side < 6
+            && (gtquality$disabledInputs & CS.SBIT[side]) != 0) cir.setReturnValue(false);
     }
 
     // Fluid pipes do not otherwise use GT6's visual byte. Both full chunk sync and incremental sync carry it.
     @Override
     public byte getVisualData() {
-        return GTQuality.oneWayFluidPipes ? gtquality$disabledInputs : 0;
+        return GTQualityConfig.oneWayFluidPipes ? gtquality$disabledInputs : 0;
     }
 
     @Override
@@ -92,7 +93,7 @@ public abstract class OneWayFluidPipeMixin extends TileEntityBase10ConnectorRend
 
     @Inject(method = "addToolTips", at = @At("TAIL"), remap = false)
     private void gtquality$explainFlow(List<String> tips, ItemStack stack, boolean advanced, CallbackInfo ci) {
-        if (GTQuality.oneWayFluidPipes)
+        if (GTQualityConfig.oneWayFluidPipes)
             tips.add(EnumChatFormatting.DARK_GRAY + StatCollector.translateToLocal("gtquality.pipe.tip"));
     }
 }

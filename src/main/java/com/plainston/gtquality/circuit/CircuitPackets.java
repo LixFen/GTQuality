@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 
-import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.GTQualityConfig;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -57,7 +57,7 @@ public final class CircuitPackets {
 
         @Override
         public IMessage onMessage(final Select message, MessageContext context) {
-            if (!GTQuality.circuitSelectorGui) return null;
+            if (!GTQualityConfig.circuitSelectorGui) return null;
             final EntityPlayerMP player = context.getServerHandler().playerEntity;
             SERVER_TASKS.add(() -> {
                 if (player.isDead || message.slot < 0

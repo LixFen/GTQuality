@@ -10,7 +10,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidContainerItem;
 
-import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.GTQualityConfig;
 
 import cpw.mods.fml.common.network.IGuiHandler;
 import cpw.mods.fml.common.network.NetworkRegistry;
@@ -60,7 +60,7 @@ public final class GuiFluidInteraction {
 
         @Override
         public ItemStack slotClick(int slotIndex, int mouseButton, int mode, EntityPlayer player) {
-            if (GTQuality.guiFluidInteraction && player instanceof EntityPlayerMP
+            if (GTQualityConfig.guiFluidInteraction && player instanceof EntityPlayerMP
                 && (mode == 0 || mode == 1)
                 && (mouseButton == 0 || mouseButton == 1)
                 && slotIndex >= 0

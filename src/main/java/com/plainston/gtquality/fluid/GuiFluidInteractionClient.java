@@ -3,7 +3,7 @@ package com.plainston.gtquality.fluid;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Slot;
 
-import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.GTQualityConfig;
 
 import gregapi.gui.ContainerClientBasicMachine;
 import gregapi.gui.Slot_Render;
@@ -27,7 +27,7 @@ final class GuiFluidInteractionClient {
 
         @Override
         protected void mouseClicked(int mouseX, int mouseY, int button) {
-            if (GTQuality.guiFluidInteraction && isShiftKeyDown()
+            if (GTQualityConfig.guiFluidInteraction && isShiftKeyDown()
                 && (button == 0 || button == 1)
                 && mc.thePlayer.inventory.getItemStack() != null) {
                 int x = mouseX - getLeft();

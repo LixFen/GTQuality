@@ -20,7 +20,7 @@ import com.gtnewhorizons.wdmla.api.provider.IServerExtensionProvider;
 import com.gtnewhorizons.wdmla.api.view.ClientViewGroup;
 import com.gtnewhorizons.wdmla.api.view.ItemView;
 import com.gtnewhorizons.wdmla.api.view.ViewGroup;
-import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.GTQualityConfig;
 
 import gregapi.block.multitileentity.example.MultiTileEntityChest;
 import gregapi.tileentity.connectors.MultiTileEntityPipeFluid;
@@ -51,7 +51,7 @@ public class GTQualityWDMlaPlugin implements IWDMlaPlugin {
 
     @Override
     public void register(IWDMlaCommonRegistration registration) {
-        if (!GTQuality.wdmlaIntegration) return;
+        if (!GTQualityConfig.wdmlaIntegration) return;
 
         registration.registerItemStorage(STORAGE, MultiTileEntityMassStorage.class);
         registration.registerItemStorage(STORAGE, MultiTileEntityChest.class);
@@ -76,7 +76,7 @@ public class GTQualityWDMlaPlugin implements IWDMlaPlugin {
 
     @Override
     public void registerClient(IWDMlaClientRegistration registration) {
-        if (!GTQuality.wdmlaIntegration) return;
+        if (!GTQualityConfig.wdmlaIntegration) return;
 
         registration.registerItemStorageClient(STORAGE);
         registration.registerBlockComponent(GT6_INFO, Block.class);

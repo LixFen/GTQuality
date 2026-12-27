@@ -2,6 +2,8 @@ package com.plainston.gtquality.render;
 
 import net.minecraft.item.ItemStack;
 
+import com.plainston.gtquality.GTQualityConfig;
+
 import gregapi.block.multitileentity.MultiTileEntityItemInternal;
 import gregapi.data.FL;
 import gregapi.data.IL;
@@ -18,7 +20,7 @@ public final class BatteryBars {
     private BatteryBars() {}
 
     public static void draw(ItemStack stack, int x, int y) {
-        if (!com.plainston.gtquality.GTQuality.gtmToolBars || cpw.mods.fml.common.Loader.isModLoaded("duradisplay")
+        if (!GTQualityConfig.gtmToolBars || cpw.mods.fml.common.Loader.isModLoaded("duradisplay")
             || stack == null
             || !(stack.getItem() instanceof MultiTileEntityItemInternal)) return;
         MultiTileEntityItemInternal item = (MultiTileEntityItemInternal) stack.getItem();

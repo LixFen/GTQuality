@@ -4,7 +4,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
-import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.GTQualityConfig;
 
 import gregapi.data.CS.ArmorsGT;
 
@@ -22,7 +22,7 @@ public final class UniversalHazmat {
     }
 
     public static int armorPoints(EntityLivingBase wearer, ItemStack stack) {
-        if (!GTQuality.universalHazmatEnhancement || wearer == null || stack == null) return 0;
+        if (!GTQualityConfig.universalHazmatEnhancement || wearer == null || stack == null) return 0;
         for (int type = 0; type < 4; type++) {
             ItemStack equipped = wearer.getEquipmentInSlot(4 - type);
             if (equipped == null || equipped.getItem() != ArmorsGT.HAZMAT_UNIVERSAL[type]) return 0;

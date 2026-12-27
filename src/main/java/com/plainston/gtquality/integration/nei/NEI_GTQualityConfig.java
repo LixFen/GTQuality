@@ -8,7 +8,7 @@ import java.util.Map;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 
-import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.GTQualityConfig;
 import com.plainston.gtquality.Tags;
 import com.plainston.gtquality.integration.blockrenderer.GT6MultiblockHandler;
 
@@ -28,8 +28,8 @@ public class NEI_GTQualityConfig implements IConfigureNEI {
     @Override
     public void loadConfig() {
         GT6ItemGroups.register();
-        if (GTQuality.neiWorldgenDisplay) WorldgenNEIHandler.register();
-        if (GTQuality.neiMultiblockPreview && Loader.isModLoaded("blockrenderer6343")) {
+        if (GTQualityConfig.neiWorldgenDisplay) WorldgenNEIHandler.register();
+        if (GTQualityConfig.neiMultiblockPreview && Loader.isModLoaded("blockrenderer6343")) {
             GT6MultiblockHandler.register();
         }
         API.registerNEIGuiHandler(new CreativeTankNEIHandler());
@@ -47,7 +47,7 @@ public class NEI_GTQualityConfig implements IConfigureNEI {
 
     @SubscribeEvent
     public void onNEIConfigsLoaded(NEIConfigsLoadedEvent event) {
-        if (GTQuality.neiMachineRecipeLayout) MachineNEIHandler.register();
+        if (GTQualityConfig.neiMachineRecipeLayout) MachineNEIHandler.register();
         // NEI loads its default catalysts after loadConfig(). Replace them only once that load has completed.
         Map<String, List<ItemStack>> machinesByHandler = new LinkedHashMap<>();
         for (RecipeMap recipeMap : RecipeMap.RECIPE_MAP_LIST) {

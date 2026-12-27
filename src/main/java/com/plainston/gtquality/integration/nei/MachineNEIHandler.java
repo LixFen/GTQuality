@@ -10,7 +10,7 @@ import net.minecraftforge.fluids.FluidStack;
 
 import org.lwjgl.opengl.GL11;
 
-import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.GTQualityConfig;
 
 import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.PositionedStack;
@@ -147,11 +147,12 @@ public final class MachineNEIHandler extends NEI_RecipeMap {
     }
 
     private void arrangeRecipes() {
-        if (GTQuality.neiFluidVariants || GTQuality.neiOreDictVariants) {
+        if (GTQualityConfig.neiFluidVariants || GTQualityConfig.neiOreDictVariants) {
             List<Recipe> recipes = new ArrayList<>();
             for (CachedRecipe cached : arecipes) recipes.add(((CachedDefaultRecipe) cached).mRecipe);
-            List<Recipe> cards = RecipeVariants
-                .group(recipes, new RecipeVariants.Mode(GTQuality.neiFluidVariants, GTQuality.neiOreDictVariants));
+            List<Recipe> cards = RecipeVariants.group(
+                recipes,
+                new RecipeVariants.Mode(GTQualityConfig.neiFluidVariants, GTQualityConfig.neiOreDictVariants));
             arecipes.clear();
             for (Recipe card : cards) arecipes.add(new CachedDefaultRecipe(card));
         }

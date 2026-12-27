@@ -9,7 +9,7 @@ import net.minecraftforge.client.MinecraftForgeClient;
 
 import org.lwjgl.opengl.GL11;
 
-import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.GTQualityConfig;
 
 import gregapi.data.CS;
 import gregapi.data.TD;
@@ -29,7 +29,7 @@ public final class ToolBarRenderer implements IItemRenderer {
 
     @Override
     public boolean handleRenderType(ItemStack stack, ItemRenderType type) {
-        return GTQuality.gtmToolBars && type == ItemRenderType.INVENTORY;
+        return GTQualityConfig.gtmToolBars && type == ItemRenderType.INVENTORY;
     }
 
     @Override

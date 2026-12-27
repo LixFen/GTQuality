@@ -19,7 +19,7 @@ import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NBTTagCompound;
 
-import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.GTQualityConfig;
 
 import codechicken.nei.ClientHandler;
 import codechicken.nei.NEIClientConfig;
@@ -37,7 +37,7 @@ public final class GT6ItemGroups {
     private GT6ItemGroups() {}
 
     public static void register() {
-        boolean enabled = GTQuality.neiItemGroups && NEIClientConfig.enableCollapsibleItems();
+        boolean enabled = GTQualityConfig.neiItemGroups && NEIClientConfig.enableCollapsibleItems();
         Path file = NEIClientConfig.configDir.toPath()
             .resolve("collapsibleitems.cfg");
         // Let NEI create its normal defaults before appending our rules.

@@ -5,7 +5,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MathHelper;
 import net.minecraftforge.event.entity.living.LivingEvent;
 
-import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.GTQualityConfig;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import gregtech.tileentity.tools.MultiTileEntityScaffold;
@@ -24,11 +24,11 @@ public class ScaffoldClimb {
             MathHelper.floor_double(player.posZ));
         if (!(tile instanceof MultiTileEntityScaffold)) return;
 
-        if (player.rotationPitch < 0.0F && player.moveForward > 0.0F && GTQuality.scaffoldClimbUpSpeed > 0.0F) {
-            player.moveEntity(0.0D, -player.rotationPitch / 90.0D * GTQuality.scaffoldClimbUpSpeed, 0.0D);
-        } else
-            if (player.rotationPitch > 0.0F && player.moveForward == 0.0F && GTQuality.scaffoldClimbDownSpeed > 0.0F) {
-                player.moveEntity(0.0D, -player.rotationPitch / 90.0D * GTQuality.scaffoldClimbDownSpeed, 0.0D);
+        if (player.rotationPitch < 0.0F && player.moveForward > 0.0F && GTQualityConfig.scaffoldClimbUpSpeed > 0.0F) {
+            player.moveEntity(0.0D, -player.rotationPitch / 90.0D * GTQualityConfig.scaffoldClimbUpSpeed, 0.0D);
+        } else if (player.rotationPitch > 0.0F && player.moveForward == 0.0F
+            && GTQualityConfig.scaffoldClimbDownSpeed > 0.0F) {
+                player.moveEntity(0.0D, -player.rotationPitch / 90.0D * GTQualityConfig.scaffoldClimbDownSpeed, 0.0D);
             }
     }
 }
