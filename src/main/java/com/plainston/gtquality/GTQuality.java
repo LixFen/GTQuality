@@ -11,6 +11,7 @@ import com.plainston.gtquality.fluid.CreativeTankPackets;
 import com.plainston.gtquality.fluid.GuiFluidInteraction;
 import com.plainston.gtquality.integration.ae2.AE2Integration;
 import com.plainston.gtquality.integration.angelica.AngelicaFontFix;
+import com.plainston.gtquality.integration.modularui.ModularToolPackets;
 import com.plainston.gtquality.integration.modularui.ModularUiAvailability;
 import com.plainston.gtquality.integration.modularui.ModularUiIntegration;
 import com.plainston.gtquality.integration.nei.FilterGhostPackets;
@@ -71,6 +72,23 @@ public class GTQuality {
         NETWORK.registerMessage(CreativeTankPackets.Handler.class, CreativeTankPackets.Configure.class, 2, Side.SERVER);
         NETWORK.registerMessage(FilterGhostPackets.Handler.class, FilterGhostPackets.Select.class, 4, Side.SERVER);
         NETWORK.registerMessage(CircuitPackets.Handler.class, CircuitPackets.Select.class, 5, Side.SERVER);
+        NETWORK
+            .registerMessage(ModularToolPackets.InvokeHandler.class, ModularToolPackets.Invoke.class, 6, Side.SERVER);
+        NETWORK
+            .registerMessage(ModularToolPackets.ResultHandler.class, ModularToolPackets.Result.class, 7, Side.CLIENT);
+        NETWORK.registerMessage(
+            ModularToolPackets.RequestSideInfoHandler.class,
+            ModularToolPackets.RequestSideInfo.class,
+            8,
+            Side.SERVER);
+        NETWORK.registerMessage(
+            ModularToolPackets.SideInfoHandler.class,
+            ModularToolPackets.SideInfo.class,
+            9,
+            Side.CLIENT);
+        FMLCommonHandler.instance()
+            .bus()
+            .register(new ModularToolPackets());
         NETWORK.registerMessage(
             CreativeTankPackets.FluidStateHandler.class,
             CreativeTankPackets.FluidState.class,

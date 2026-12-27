@@ -8,7 +8,7 @@ import com.github.bsideup.jabel.Desugar;
 @Desugar
 public record GtFixedInventoryLayout(List<Position> sources) {
 
-    public static final int WIDTH = 176, TITLE_HEIGHT = 0;
+    public static final int WIDTH = 176, MIN_HEIGHT = 166, TITLE_HEIGHT = 0;
 
     @Desugar
     public record Position(int x, int y) {}
@@ -19,11 +19,12 @@ public record GtFixedInventoryLayout(List<Position> sources) {
     }
 
     public int height() {
-        return sources.stream()
+        int contentHeight = sources.stream()
             .mapToInt(Position::y)
             .max()
             .orElse(0) + TITLE_HEIGHT
             + 18
             + 7;
+        return Math.max(MIN_HEIGHT, contentHeight);
     }
 }

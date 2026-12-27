@@ -6,7 +6,12 @@ import com.github.bsideup.jabel.Desugar;
 @Desugar
 public record GtMachineLayout(int inputItems, int outputItems, int inputFluids, int outputFluids, boolean special) {
 
-    public static final int WIDTH = 176, TOP = 7, ARROW_X = 78, ARROW_WIDTH = 20, ARROW_HEIGHT = 18, GAP = 6;
+    public static final int WIDTH = 176, MIN_HEIGHT = 166, TOP = 7, ARROW_X = 78, ARROW_WIDTH = 20, ARROW_HEIGHT = 18,
+        GAP = 6;
+
+    private static final int INVENTORY_BLOCK_HEIGHT = 3 * 18 + 4 + 18;
+    private static final int INVENTORY_GAP = 7;
+    private static final int BOTTOM_MARGIN = 7;
 
     @Desugar
     public record Position(int x, int y) {}
@@ -27,9 +32,20 @@ public record GtMachineLayout(int inputItems, int outputItems, int inputFluids, 
         return (rows(items) + rows(fluids)) * 18 + (items > 0 && fluids > 0 ? 4 : 0);
     }
 
+    private int rawHeight() {
+        return TOP + contentHeight() + INVENTORY_GAP + INVENTORY_BLOCK_HEIGHT + BOTTOM_MARGIN;
+    }
+
+    int contentTop() {
+        if (rawHeight() >= MIN_HEIGHT) return TOP;
+        int inventoryY = MIN_HEIGHT - BOTTOM_MARGIN - INVENTORY_BLOCK_HEIGHT;
+        int available = inventoryY - INVENTORY_GAP - TOP;
+        return TOP + Math.max(0, (available - contentHeight()) / 2);
+    }
+
     private int sideTop(boolean output) {
         int height = output ? sideHeight(outputItems, outputFluids) : sideHeight(inputItems, inputFluids);
-        return TOP + (contentHeight() - height) / 2;
+        return contentTop() + (contentHeight() - height) / 2;
     }
 
     int fluidY(boolean output) {
@@ -45,15 +61,16 @@ public record GtMachineLayout(int inputItems, int outputItems, int inputFluids, 
     }
 
     public int arrowY() {
-        return TOP + (contentHeight() - (special ? 42 : 18)) / 2;
+        return contentTop() + (contentHeight() - (special ? 42 : 18)) / 2;
     }
 
     int inventoryY() {
-        return TOP + contentHeight() + 7;
+        if (rawHeight() >= MIN_HEIGHT) return TOP + contentHeight() + INVENTORY_GAP;
+        return MIN_HEIGHT - BOTTOM_MARGIN - INVENTORY_BLOCK_HEIGHT;
     }
 
     public int height() {
-        return inventoryY() + 3 * 18 + 4 + 18 + 7;
+        return Math.max(MIN_HEIGHT, rawHeight());
     }
 
     int playerX(int index) {

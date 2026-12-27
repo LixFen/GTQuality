@@ -8,11 +8,16 @@ import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.StatCollector;
 
+import org.jetbrains.annotations.NotNull;
+
+import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.core.mixins.early.minecraft.GuiContainerAccessor;
 import com.cleanroommc.modularui.core.mixins.early.minecraft.GuiScreenAccessor;
 import com.cleanroommc.modularui.drawable.GuiDraw;
 import com.cleanroommc.modularui.drawable.UITexture;
+import com.cleanroommc.modularui.screen.ClientScreenHandler;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
@@ -27,7 +32,7 @@ import gregapi.gui.Slot_Render;
 
 /** Draws and positions the GT6 slots inside a ModularUI2 panel while GT6's container handles the interactions. */
 @SideOnly(Side.CLIENT)
-final class GtPanelWidget extends Widget<GtPanelWidget> {
+final class GtPanelWidget extends Widget<GtPanelWidget> implements Interactable {
 
     @Desugar
     record SlotView(Slot slot, int borderX, int borderY, int textureX, int textureY, boolean textured) {}
@@ -91,6 +96,35 @@ final class GtPanelWidget extends Widget<GtPanelWidget> {
         return view == null ? null : view.slot();
     }
 
+    Slot hoveredSlot() {
+        return hovered == null ? null : hovered.slot();
+    }
+
+    @Override
+    public @NotNull Result onMousePressed(int mouseButton) {
+        int mouseX = getContext().getMouseX();
+        int mouseY = getContext().getMouseY();
+        if ((mouseButton == 0 || mouseButton == 1) && isOverProgress(mouseX, mouseY)
+            && screen.openRecipes(mouseButton)) {
+            return Result.SUCCESS;
+        }
+        Slot slot = slotAt(mouseX, mouseY);
+        if (slot == null) return Result.IGNORE;
+        ClientScreenHandler.clickSlot(screen.getScreen(), slot);
+        return Result.SUCCESS;
+    }
+
+    @Override
+    public boolean onMouseRelease(int mouseButton) {
+        ClientScreenHandler.releaseSlot();
+        return true;
+    }
+
+    @Override
+    public void onMouseDrag(int mouseButton, long timeSinceClick) {
+        ClientScreenHandler.dragSlot(timeSinceClick);
+    }
+
     private SlotView viewAt(int mouseX, int mouseY) {
         for (SlotView view : views) {
             if (mouseX >= view.borderX() + 1 && mouseX < view.borderX() + 17
@@ -114,6 +148,11 @@ final class GtPanelWidget extends Widget<GtPanelWidget> {
                     .newLine();
                 context.queueForegroundRender(() -> tooltip.draw(context));
             }
+        } else if (isOverProgress(context.getMouseX(), context.getMouseY())) {
+            RichTooltip tooltip = new RichTooltip().parent(context.getScreenArea());
+            tooltip.add(StatCollector.translateToLocal("gtquality.tool.nei_query"))
+                .newLine();
+            context.queueForegroundRender(() -> tooltip.draw(context));
         }
     }
 
