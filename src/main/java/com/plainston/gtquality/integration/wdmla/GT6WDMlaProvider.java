@@ -43,6 +43,7 @@ import gregapi.data.MT;
 import gregapi.oredict.OreDictMaterial;
 import gregapi.oredict.OreDictPrefix;
 import gregapi.recipes.Recipe;
+import gregapi.tileentity.base.TileEntityBase09FacingSingle;
 import gregapi.tileentity.connectors.MultiTileEntityAxle;
 import gregapi.tileentity.connectors.MultiTileEntityPipeFluid;
 import gregapi.tileentity.connectors.MultiTileEntityWireElectric;
@@ -50,7 +51,6 @@ import gregapi.tileentity.machines.ITileEntityRunningActively;
 import gregapi.tileentity.machines.ITileEntityRunningPassively;
 import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.machines.MultiTileEntityBasicMachine;
-import gregapi.tileentity.base.TileEntityBase09FacingSingle;
 import gregapi.tileentity.multiblocks.IMultiBlockEnergy;
 import gregapi.tileentity.multiblocks.IMultiBlockFluidHandler;
 import gregapi.tileentity.multiblocks.IMultiBlockInventory;
@@ -69,18 +69,18 @@ import gregtech.tileentity.energy.generators.MultiTileEntityMotorLiquid;
 import gregtech.tileentity.energy.reactors.MultiTileEntityReactorCore;
 import gregtech.tileentity.misc.MultiTileEntityFluidSpring;
 import gregtech.tileentity.misc.MultiTileEntityRock;
+import gregtech.tileentity.multiblocks.MultiTileEntityBedrockDrill;
 import gregtech.tileentity.multiblocks.MultiTileEntityCokeOven;
 import gregtech.tileentity.multiblocks.MultiTileEntityCrucible;
-import gregtech.tileentity.multiblocks.MultiTileEntityBedrockDrill;
 import gregtech.tileentity.multiblocks.MultiTileEntityCryoDistillationTower;
 import gregtech.tileentity.multiblocks.MultiTileEntityDistillationTower;
+import gregtech.tileentity.multiblocks.MultiTileEntityFermenter;
 import gregtech.tileentity.multiblocks.MultiTileEntityFusionReactor;
 import gregtech.tileentity.multiblocks.MultiTileEntityLargeBoiler;
 import gregtech.tileentity.multiblocks.MultiTileEntityLargeHeatExchanger;
 import gregtech.tileentity.multiblocks.MultiTileEntityLargeTurbineGas;
 import gregtech.tileentity.multiblocks.MultiTileEntityLargeTurbineSteam;
 import gregtech.tileentity.multiblocks.MultiTileEntityTank;
-import gregtech.tileentity.multiblocks.MultiTileEntityFermenter;
 import gregtech.tileentity.plants.MultiTileEntityBush;
 import gregtech.tileentity.tools.MultiTileEntityAnvil;
 import gregtech.tileentity.tools.MultiTileEntityMixingBowl;
@@ -197,7 +197,8 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
         if (target == null) return;
         TileEntity targetTile = (TileEntity) target;
         MultiTileEntityBasicMachine machine = targetTile instanceof MultiTileEntityBasicMachine
-            ? (MultiTileEntityBasicMachine) targetTile : null;
+            ? (MultiTileEntityBasicMachine) targetTile
+            : null;
         byte facing = CS.SIDE_ANY;
         if (targetTile instanceof TileEntityBase09FacingSingle) {
             // Multiblock controllers use bit 3 of direction data for the formed state.
@@ -254,19 +255,19 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
                     byte rotatedSide = CS.FACING_ROTATIONS[facing][side];
                     input = CS.FACE_CONNECTED[rotatedSide][machine.mFluidInputs];
                     output = CS.FACE_CONNECTED[rotatedSide][machine.mFluidOutputs];
-                } else if (targetTile instanceof MultiTileEntityTank
-                    || targetTile instanceof MultiTileEntityCrucible
+                } else if (targetTile instanceof MultiTileEntityTank || targetTile instanceof MultiTileEntityCrucible
                     || targetTile instanceof MultiTileEntityLargeBoiler
                     || targetTile instanceof MultiTileEntityLargeHeatExchanger
                     || targetTile instanceof MultiTileEntityLargeTurbineGas
                     || targetTile instanceof MultiTileEntityLargeTurbineSteam
                     || targetTile instanceof MultiTileEntityBedrockDrill) {
-                    FluidTankInfo[] tanks = fluids.getTankInfo(part, side);
-                    input = tanks != null && tanks.length > 0;
-                    output = input;
-                }
+                        FluidTankInfo[] tanks = fluids.getTankInfo(part, side);
+                        input = tanks != null && tanks.length > 0;
+                        output = input;
+                    }
                 int bit = 1 << side;
-                if (machine != null && input && !machine.mDisabledFluidOutput
+                if (machine != null && input
+                    && !machine.mDisabledFluidOutput
                     && outputSide(facing, machine.mFluidAutoOutput) == side) input = false;
                 if (isDistillationTower(targetTile)) {
                     boolean fluidOutputPort = part.mDesign == 1 && part.yCoord > targetTile.yCoord
@@ -334,8 +335,7 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
             }
         } else if (target instanceof TileEntityBase11MultiBlockConverter) {
             TileEntityBase11MultiBlockConverter converter = (TileEntityBase11MultiBlockConverter) target;
-            if (converter.getEmittingTileEntity() == part
-                && hasSide(energyOutputSides, converter.getEmittingSide())) {
+            if (converter.getEmittingTileEntity() == part && hasSide(energyOutputSides, converter.getEmittingSide())) {
                 data.setInteger(PART_ENERGY_AUTO_OUTPUT_SIDES, 1 << converter.getEmittingSide());
             }
         }
@@ -355,9 +355,8 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
         data.setTag(PART_ENERGY_OUTPUT_TYPES, energyOutputTypes);
     }
 
-    private static int writePartEnergyTypes(MultiTileEntityMultiBlockPart part,
-        ITileEntityMultiBlockController target, TileEntity targetTile, byte facing, int mode,
-        NBTTagCompound inputTypes, NBTTagCompound outputTypes) {
+    private static int writePartEnergyTypes(MultiTileEntityMultiBlockPart part, ITileEntityMultiBlockController target,
+        TileEntity targetTile, byte facing, int mode, NBTTagCompound inputTypes, NBTTagCompound outputTypes) {
         if (!(target instanceof IMultiBlockEnergy)) return 0;
         IMultiBlockEnergy energy = (IMultiBlockEnergy) target;
         int inputForbidden = MultiTileEntityMultiBlockPart.NO_ENERGY_IN;
@@ -410,27 +409,25 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
             return dx == 0 && dz == 0 && side == CS.SIDE_TOP;
         }
         if (part.yCoord != boiler.yCoord + 1) return false;
-        return dx == -1 && dz == 0 && side == CS.SIDE_X_NEG
-            || dx == 1 && dz == 0 && side == CS.SIDE_X_POS
+        return dx == -1 && dz == 0 && side == CS.SIDE_X_NEG || dx == 1 && dz == 0 && side == CS.SIDE_X_POS
             || dx == 0 && dz == -1 && side == CS.SIDE_Z_NEG
             || dx == 0 && dz == 1 && side == CS.SIDE_Z_POS;
     }
 
-    private static boolean isFermenterOutputPort(MultiTileEntityMultiBlockPart part, TileEntity fermenter,
-        byte facing, byte side, boolean fluid) {
+    private static boolean isFermenterOutputPort(MultiTileEntityMultiBlockPart part, TileEntity fermenter, byte facing,
+        byte side, boolean fluid) {
         int outputY = fermenter.yCoord + (fluid ? 0 : 1);
         return part.mDesign == 7 && part.yCoord == outputY && side == CS.OPOS[facing];
     }
 
-    private static boolean isFusionEnergyOutputPort(MultiTileEntityMultiBlockPart part, TileEntity reactor,
-        byte facing, byte side) {
+    private static boolean isFusionEnergyOutputPort(MultiTileEntityMultiBlockPart part, TileEntity reactor, byte facing,
+        byte side) {
         if (part.mDesign != 2 || part.yCoord != reactor.yCoord) return false;
         int centerX = reactor.xCoord - CS.OFFX[facing] * 2;
         int centerZ = reactor.zCoord - CS.OFFZ[facing] * 2;
         int dx = part.xCoord - centerX;
         int dz = part.zCoord - centerZ;
-        return dx == -9 && dz == 0 && side == CS.SIDE_X_NEG
-            || dx == 9 && dz == 0 && side == CS.SIDE_X_POS
+        return dx == -9 && dz == 0 && side == CS.SIDE_X_NEG || dx == 9 && dz == 0 && side == CS.SIDE_X_POS
             || dx == 0 && dz == -9 && side == CS.SIDE_Z_NEG
             || dx == 0 && dz == 9 && side == CS.SIDE_Z_POS;
     }
@@ -460,7 +457,9 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
             data.setLong("gtquality.recipe.power", power);
             data.setLong(
                 "gtquality.recipe.input_power",
-                timing.getInputPower(machine.getWorldObj().getTotalWorldTime()));
+                timing.getInputPower(
+                    machine.getWorldObj()
+                        .getTotalWorldTime()));
             data.setLong("gtquality.recipe.work", work);
             if (timing.getBatchSize() > 0 && timing.getDuration() > 0) {
                 data.setDouble("gtquality.recipe.rate", timing.rate(power, work));
@@ -665,14 +664,12 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
         int bit = 1 << side;
         NBTTagCompound inputTypes = data.getCompoundTag(PART_ENERGY_INPUT_TYPES);
         NBTTagCompound outputTypes = data.getCompoundTag(PART_ENERGY_OUTPUT_TYPES);
-        appendPartEnergyTypes(
-            tooltip,
-            inputTypes.getTagList(Integer.toString(side), 8),
-            "part_energy_input");
+        appendPartEnergyTypes(tooltip, inputTypes.getTagList(Integer.toString(side), 8), "part_energy_input");
         NBTTagList energyOutput = outputTypes.getTagList(Integer.toString(side), 8);
         appendPartEnergyTypes(tooltip, energyOutput, "part_energy_output");
         if (energyOutput.tagCount() > 0 && hasSide(data.getInteger(PART_ENERGY_AUTO_OUTPUT_SIDES), side)) {
-            tooltip.text(String.format(Locale.ROOT, tr("part_energy_active_output"), partEnergyTypeNames(energyOutput)));
+            tooltip
+                .text(String.format(Locale.ROOT, tr("part_energy_active_output"), partEnergyTypeNames(energyOutput)));
         }
         if (hasSide(data.getInteger(PART_FLUID_INPUT_SIDES), side)) tooltip.text(tr("part_fluid_input"));
         if (hasSide(data.getInteger(PART_FLUID_OUTPUT_SIDES), side)) {
@@ -700,8 +697,8 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
         }
     }
 
-    private static void appendPartAutoOutput(ITooltip tooltip, NBTTagCompound data, int side,
-        String enabledSidesKey, String disabledSidesKey, String enabledLabelKey, String disabledLabelKey) {
+    private static void appendPartAutoOutput(ITooltip tooltip, NBTTagCompound data, int side, String enabledSidesKey,
+        String disabledSidesKey, String enabledLabelKey, String disabledLabelKey) {
         String labelKey;
         if (hasSide(data.getInteger(enabledSidesKey), side)) labelKey = enabledLabelKey;
         else if (hasSide(data.getInteger(disabledSidesKey), side)) labelKey = disabledLabelKey;
@@ -728,7 +725,8 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
         boolean wire = tile instanceof MultiTileEntityWireElectric;
         if (!(tile instanceof EnergyWindow.Access) || (!wire && type == null)) return;
         EnergyWindow window = ((EnergyWindow.Access) tile).gtquality$getEnergyWindow();
-        long now = tile.getWorldObj().getTotalWorldTime();
+        long now = tile.getWorldObj()
+            .getTotalWorldTime();
         data.setDouble("gtquality.energy.output", window.output(now));
         if (!wire) {
             data.setDouble("gtquality.energy.generated", window.generated(now));
@@ -1177,8 +1175,9 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
                     ? "/" + RecipeTiming.number(data.getDouble("gtquality.recipe.max_rate")) + "x"
                     : "";
                 row.child(new TextComponent(maximumRate + " (").style(new TextStyle().color(normal)));
-                row.child(new TextComponent(data.getLong("gtquality.recipe.input_power") + "GUt")
-                    .style(new TextStyle().color(color)));
+                row.child(
+                    new TextComponent(data.getLong("gtquality.recipe.input_power") + "GUt")
+                        .style(new TextStyle().color(color)));
                 String maximumPower = hasMaximum ? "/" + maxPower + "GUt" : "";
                 row.child(new TextComponent(maximumPower + ")").style(new TextStyle().color(normal)));
                 tooltip.child(row);
