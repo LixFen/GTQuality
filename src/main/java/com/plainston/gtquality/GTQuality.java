@@ -11,6 +11,8 @@ import com.plainston.gtquality.fluid.CreativeTankPackets;
 import com.plainston.gtquality.fluid.GuiFluidInteraction;
 import com.plainston.gtquality.integration.ae2.AE2Integration;
 import com.plainston.gtquality.integration.angelica.AngelicaFontFix;
+import com.plainston.gtquality.integration.modularui.ModularUiAvailability;
+import com.plainston.gtquality.integration.modularui.ModularUiIntegration;
 import com.plainston.gtquality.integration.nei.FilterGhostPackets;
 import com.plainston.gtquality.misc.HeatHazmatFireImmunity;
 import com.plainston.gtquality.misc.UniversalHazmat;
@@ -97,6 +99,11 @@ public class GTQuality {
         if (event.getSide()
             .isClient() && GTQualityConfig.gtmToolBars
             && !Loader.isModLoaded("duradisplay")) ToolBarRenderer.install();
+        if (event.getSide()
+            .isClient() && GTQualityConfig.modularMachineUi
+            && ModularUiAvailability.isAvailable()) {
+            ModularUiIntegration.register();
+        }
     }
 
     @EventHandler

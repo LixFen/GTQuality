@@ -9,6 +9,7 @@ import cpw.mods.fml.common.Loader;
 public final class GTQualityConfig {
 
     public static boolean gtmToolBars;
+    public static boolean modularMachineUi;
     public static boolean sensorWireConnections;
     public static boolean allowObstructedInteraction;
     public static boolean guiFluidInteraction;
@@ -41,6 +42,11 @@ public final class GTQualityConfig {
             "client",
             true,
             "Show GTM-style tool durability/charge bars and fluid-colored battery charge bars in GUIs.");
+        modularMachineUi = config.getBoolean(
+            "modularMachineUi",
+            "client",
+            true,
+            "Replace GT6 container GUIs with ModularUI2 interfaces when ModularUI2 is installed. Requires a game restart.");
         sensorWireConnections = config.getBoolean(
             "sensorWireConnections",
             "client",

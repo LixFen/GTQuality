@@ -11,6 +11,8 @@ import net.minecraftforge.common.MinecraftForge;
 import com.plainston.gtquality.GTQualityConfig;
 import com.plainston.gtquality.Tags;
 import com.plainston.gtquality.integration.blockrenderer.GT6MultiblockHandler;
+import com.plainston.gtquality.integration.modularui.ModularGtScreen;
+import com.plainston.gtquality.integration.modularui.ModularUiAvailability;
 
 import codechicken.nei.api.API;
 import codechicken.nei.api.GuiInfo;
@@ -62,6 +64,9 @@ public class NEI_GTQualityConfig implements IConfigureNEI {
             MultiTileEntityGUIClientAdvancedCraftingTable.class,
             new AdvancedCraftingOverlayHandler(),
             "crafting");
+        if (ModularUiAvailability.isAvailable()) {
+            API.registerGuiOverlayHandler(ModularGtScreen.class, new AdvancedCraftingOverlayHandler(), "crafting");
+        }
         MinecraftForge.EVENT_BUS.unregister(this);
     }
 
