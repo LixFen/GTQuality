@@ -61,10 +61,12 @@ public class GTQuality {
 
     @EventHandler
     public void init(FMLInitializationEvent event) {
-        FMLInterModComms.sendMessage(
-            "Waila",
-            "register",
-            "com.plainston.gtquality.integration.waila.GT6WailaIntegration.callbackRegister");
+        if (GTQualityConfig.wailaIntegration && !Loader.isModLoaded("wdmla")) {
+            FMLInterModComms.sendMessage(
+                "Waila",
+                "register",
+                "com.plainston.gtquality.integration.waila.GT6WailaIntegration.callbackRegister");
+        }
         AE2Integration.register();
         if (GTQualityConfig.allowObstructedInteraction) CS.OBSTRUCTION_CHECKS = false;
         NETWORK.registerMessage(MoldPackets.OpenHandler.class, MoldPackets.Open.class, 0, Side.CLIENT);
