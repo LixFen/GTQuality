@@ -57,7 +57,14 @@ public final class CreativeTankScreen extends ContainerClient {
     }
 
     public boolean select(ItemStack stack) {
-        if (stack == null) return false;
+        FluidStack fluid = fluidFromStack(stack);
+        if (fluid == null) return false;
+        send(0, 0, fluid);
+        return true;
+    }
+
+    public static FluidStack fluidFromStack(ItemStack stack) {
+        if (stack == null) return null;
         FluidStack fluid;
         if (stack.getItem() instanceof gregapi.item.ItemFluidDisplay
             || stack.getItem() instanceof codechicken.nei.item.ItemFluidDisplay) {
@@ -68,11 +75,10 @@ public final class CreativeTankScreen extends ContainerClient {
             fluid = StackInfo.getFluid(stack);
         }
         if (fluid == null) fluid = FL.getFluid(stack.copy(), true);
-        if (fluid == null) return false;
+        if (fluid == null) return null;
         fluid = fluid.copy();
         fluid.amount = 1;
-        send(0, 0, fluid);
-        return true;
+        return fluid;
     }
 
     private void send(int action, int value, FluidStack fluid) {

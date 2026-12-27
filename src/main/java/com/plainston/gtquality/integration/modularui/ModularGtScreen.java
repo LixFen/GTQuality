@@ -3,6 +3,7 @@ package com.plainston.gtquality.integration.modularui;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
@@ -11,6 +12,7 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StatCollector;
+import net.minecraftforge.fluids.FluidStack;
 
 import com.cleanroommc.modularui.api.IMuiScreen;
 import com.cleanroommc.modularui.api.drawable.IKey;
@@ -19,9 +21,15 @@ import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.ModularScreen;
 import com.cleanroommc.modularui.screen.UISettings;
 import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.value.StringValue;
 import com.cleanroommc.modularui.widget.ParentWidget;
+import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
+import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
 import com.plainston.gtquality.GTQuality;
+import com.plainston.gtquality.fluid.CreativeTank;
+import com.plainston.gtquality.fluid.CreativeTankContainer;
+import com.plainston.gtquality.fluid.CreativeTankPackets;
 
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.relauncher.Side;
@@ -172,6 +180,9 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
                             !(slot.inventory instanceof InventoryPlayer)));
                 }
                 title = container.mTileEntity.getInventoryNameGUI();
+                if (container instanceof CreativeTankContainer) {
+                    title = StatCollector.translateToLocal("gtquality.creative_tank.name");
+                }
             }
         basicMachine = machine;
         toolTile = container.mTileEntity instanceof TileEntityBase06Covers covers ? covers : null;
@@ -198,6 +209,10 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
             panelWidget.pos(0, 0)
                 .size(width, height));
         if (title != null && !title.isEmpty()) panel.child(createTitleTab(title, width));
+        if (container instanceof CreativeTankContainer creativeContainer
+            && creativeContainer.mTileEntity instanceof CreativeTank tank) {
+            addCreativeTankWidgets(panel, creativeContainer, tank);
+        }
         if (toolTile != null) addToolWidgets(panel, width, height);
         ui = new ModularScreen("gtquality", panel);
         UISettings settings = new UISettings();
@@ -230,6 +245,86 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
                 .color(0x404040)
                 .shadow(false));
         return tab;
+    }
+
+    private void addCreativeTankWidgets(ModularPanel panel, CreativeTankContainer container, CreativeTank tank) {
+        panel.child(
+            new GtCreativeTankFluidWidget(container).pos(7, 19)
+                .size(18, 18));
+        panel.child(IKey.dynamic(() -> {
+            FluidStack fluid = container.fluid;
+            String name = fluid == null ? StatCollector.translateToLocal("gtquality.creative_tank.empty")
+                : fluid.getLocalizedName();
+            return Minecraft.getMinecraft().fontRenderer.trimStringToWidth(name, 114);
+        })
+            .asWidget()
+            .pos(29, 25)
+            .size(114, 10)
+            .color(0x404040)
+            .shadow(false));
+
+        ButtonWidget<?> clear = new ButtonWidget<>().overlay(IKey.str("X"))
+            .onMousePressed(button -> {
+                if (button == 0 || button == 1) {
+                    sendCreativeTank(container, 3, 0, null);
+                    return true;
+                }
+                return false;
+            });
+        panel.child(
+            clear.pos(147, 18)
+                .size(21, 20));
+
+        ButtonWidget<?> automatic = new ButtonWidget<>()
+            .overlay(
+                IKey.dynamic(
+                    () -> StatCollector.translateToLocal("gtquality.creative_tank.automatic") + ": "
+                        + StatCollector.translateToLocal(
+                            tank.autoOutput ? "gtquality.creative_tank.on" : "gtquality.creative_tank.off")))
+            .onMousePressed(button -> {
+                if (button == 0 || button == 1) {
+                    sendCreativeTank(container, 2, 0, null);
+                    return true;
+                }
+                return false;
+            });
+        panel.child(
+            automatic.pos(8, 42)
+                .size(160, 20));
+
+        TextFieldWidget rate = new TextFieldWidget().pos(8, 65)
+            .size(88, 16)
+            .setMaxLength(10)
+            .setPattern(Pattern.compile("[0-9]*"))
+            .acceptsExpressions(false)
+            .value(new StringValue.Dynamic(() -> Integer.toString(tank.outputRate), value -> {}));
+
+        ButtonWidget<?> apply = new ButtonWidget<>()
+            .overlay(IKey.str(StatCollector.translateToLocal("gtquality.creative_tank.apply")))
+            .onMousePressed(button -> {
+                if (button != 0 && button != 1) return false;
+                try {
+                    int value = Integer.parseInt(rate.getText());
+                    if (value >= 0) {
+                        sendCreativeTank(container, 1, value, null);
+                        ui.getContext()
+                            .removeFocus();
+                    }
+                } catch (NumberFormatException ignored) {
+                    rate.setText(Integer.toString(tank.outputRate));
+                    ui.getContext()
+                        .removeFocus();
+                }
+                return true;
+            });
+        panel.child(rate);
+        panel.child(
+            apply.pos(102, 63)
+                .size(66, 20));
+    }
+
+    private static void sendCreativeTank(CreativeTankContainer container, int action, int value, FluidStack fluid) {
+        GTQuality.NETWORK.sendToServer(new CreativeTankPackets.Configure(container.windowId, action, value, fluid));
     }
 
     private void addToolWidgets(ModularPanel panel, int panelWidth, int panelHeight) {
