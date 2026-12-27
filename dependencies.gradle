@@ -96,5 +96,5 @@ dependencies {
         transitive = false
     }
     compileOnly("com.github.GTNewHorizons:WDMla:2.8.2:dev")
-    devOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.24:dev")
+    devOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.61:dev")
 }
