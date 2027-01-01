@@ -58,6 +58,7 @@ GTQuality 是面向 Minecraft 1.7.10、Forge 和 GregTech 6 的辅助模组，�
 | 配置项 | 分类 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `gtmToolBars` | `client` | `true` | 启用工具耐久、充能和电池渐变能量条。 |
+| `alwaysShowContainedMaterials` | `client` | `false` | 开启后，即使未启用 F3+H 高级提示，也会在物品提示中显示 GT6 材料组成及其熔点、沸点和重量。 |
 | `sensorWireConnections` | `client` | `false` | 补齐 GT6 传感器侧面的红石连线；关闭时保留原版渲染，修改后需重启游戏。 |
 | `wdmlaIntegration` | `client` | `true` | 启用 GTQuality 的 WDMla HUD、储存和采掘提示注册。关闭后需重启游戏。 |
 | `neiMultiblockPreview` | `client` | `true` | 安装 BlockRenderer6343 时启用 GT6 多方块结构预览。关闭后需重启游戏。 |

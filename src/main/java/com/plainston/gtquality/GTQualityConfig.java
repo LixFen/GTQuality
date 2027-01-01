@@ -9,6 +9,7 @@ import cpw.mods.fml.common.Loader;
 public final class GTQualityConfig {
 
     public static boolean gtmToolBars;
+    public static boolean alwaysShowContainedMaterials;
     public static boolean modularMachineUi;
     public static boolean sensorWireConnections;
     public static boolean allowObstructedInteraction;
@@ -43,6 +44,11 @@ public final class GTQualityConfig {
             "client",
             true,
             "Show GTM-style tool durability/charge bars and fluid-colored battery charge bars in GUIs.");
+        alwaysShowContainedMaterials = config.getBoolean(
+            "alwaysShowContainedMaterials",
+            "client",
+            false,
+            "Show GT6 contained materials in item tooltips even when advanced tooltips (F3+H) are disabled.");
         modularMachineUi = config.getBoolean(
             "modularMachineUi",
             "client",
