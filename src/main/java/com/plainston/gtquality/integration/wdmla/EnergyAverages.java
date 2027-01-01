@@ -12,6 +12,9 @@ import gregtech.tileentity.multiblocks.MultiTileEntityLightningRod;
 /** Sampling helpers shared by GT6 hooks, without loading any optional WDMla classes. */
 public final class EnergyAverages {
 
+    // Enabled only when the optional WDMla provider registers during startup.
+    static boolean enabled;
+
     private EnergyAverages() {}
 
     public static TagData type(TileEntity tile) {
@@ -28,6 +31,7 @@ public final class EnergyAverages {
     }
 
     public static void record(TileEntity tile, double generated, double output) {
+        if (!enabled) return;
         if (!(tile instanceof EnergyWindow.Access) || tile.getWorldObj() == null || tile.getWorldObj().isRemote) return;
         ((EnergyWindow.Access) tile).gtquality$getEnergyWindow()
             .record(
@@ -38,7 +42,7 @@ public final class EnergyAverages {
     }
 
     public static void emitted(Object emitter, TagData type, long size, long packets) {
-        if (packets <= 0) return;
+        if (!enabled || packets <= 0) return;
         if (emitter instanceof MultiTileEntityMultiBlockPart) {
             emitter = ((MultiTileEntityMultiBlockPart) emitter).getTarget(false);
         }

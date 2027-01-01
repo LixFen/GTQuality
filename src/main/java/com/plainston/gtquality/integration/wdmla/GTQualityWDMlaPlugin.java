@@ -57,6 +57,7 @@ public class GTQualityWDMlaPlugin implements IWDMlaPlugin {
         registration.registerItemStorage(STORAGE, MultiTileEntityChest.class);
         registration.registerItemStorage(STORAGE, MultiTileEntityDrawerQuad.class);
         registration.registerBlockDataProvider(GT6_INFO, Block.class);
+        EnergyAverages.enabled = true;
         registration.registerFluidStorage(GT6_FLUIDS, TileEntityBase08FluidContainer.class);
         registration.registerFluidStorage(GT6_FLUIDS, MultiTileEntityBasicMachine.class);
         registration.registerFluidStorage(GT6_FLUIDS, TileEntityBase08Barrel.class);

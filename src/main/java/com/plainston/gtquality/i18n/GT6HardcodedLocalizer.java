@@ -1,7 +1,11 @@
 package com.plainston.gtquality.i18n;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -14,7 +18,17 @@ public final class GT6HardcodedLocalizer {
 
     private static final String PREFIX = "gtquality.gt6fix.";
     private static final Pattern FORMAT_CODE = Pattern.compile("\u00a7.");
+    private static final Map<String, String> EXACT = new HashMap<>();
     private static final List<Rule> RULES = new ArrayList<>();
+    // Cache only rule selection. Translations may change on a resource reload.
+    private static final Map<String, Integer> RULE_INDEX = Collections
+        .synchronizedMap(new LinkedHashMap<String, Integer>(256, 0.75f, true) {
+
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) {
+                return size() > 512;
+            }
+        });
     private static final List<LiteralFragment> LITERAL_FRAGMENTS = new ArrayList<>();
     private static final List<PatternFragment> PATTERN_FRAGMENTS = new ArrayList<>();
 
@@ -239,15 +253,21 @@ public final class GT6HardcodedLocalizer {
 
     public static String localize(String line) {
         if (line == null || line.isEmpty()) return null;
-        String plain = FORMAT_CODE.matcher(line)
-            .replaceAll("");
-        for (Rule rule : RULES) {
+        String plain = line.indexOf('\u00a7') < 0 ? line
+            : FORMAT_CODE.matcher(line)
+                .replaceAll("");
+        String key = EXACT.get(plain);
+        if (key != null) return translate(key);
+        Integer cached = RULE_INDEX.get(plain);
+        if (cached != null && cached < 0) return applyFragments(line);
+        for (int i = cached == null ? 0 : cached; i < RULES.size(); i++) {
+            Rule rule = RULES.get(i);
             Matcher matcher = rule.pattern.matcher(plain);
             if (!matcher.matches()) continue;
-            String translated = translateRule(rule.key, matcher);
-            if (translated != null) return translated;
-            return null;
+            if (cached == null) RULE_INDEX.put(plain, i);
+            return translateRule(rule.key, matcher);
         }
+        RULE_INDEX.put(plain, -1);
         return applyFragments(line);
     }
 
@@ -304,7 +324,12 @@ public final class GT6HardcodedLocalizer {
     }
 
     private static void exact(String text, String key) {
-        RULES.add(new Rule(Pattern.compile(Pattern.quote(text)), PREFIX + key));
+        // An earlier regex takes precedence over a later literal.
+        for (Rule rule : RULES) {
+            if (rule.pattern.matcher(text)
+                .matches()) return;
+        }
+        EXACT.putIfAbsent(text, PREFIX + key);
     }
 
     private static void regex(String regex, String key) {

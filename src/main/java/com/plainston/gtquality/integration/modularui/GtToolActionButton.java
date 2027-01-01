@@ -22,18 +22,19 @@ final class GtToolActionButton extends Widget<GtToolActionButton> implements Int
     private final ModularGtScreen screen;
     private final GtToolAction action;
     private final int buttonY;
+    private ItemStack playerTool;
 
     GtToolActionButton(ModularGtScreen screen, GtToolAction action, int buttonY) {
         this.screen = screen;
         this.action = action;
         this.buttonY = buttonY;
+        playerTool = screen.findUsableTool(action.toolType());
         tooltipBuilder(tooltip -> {
             tooltip.addLine(action.description());
             if (action.requiresSide()) {
                 tooltip.addLine(EnumChatFormatting.GRAY + StatCollector.translateToLocal("gtquality.tool.choose_side"));
             }
-            ItemStack stack = screen.findUsableTool(action.toolType());
-            if (stack != null) {
+            if (playerTool != null) {
                 tooltip.addLine(EnumChatFormatting.DARK_GRAY + action.toolName());
             } else {
                 tooltip.addLine(
@@ -50,7 +51,6 @@ final class GtToolActionButton extends Widget<GtToolActionButton> implements Int
 
     @Override
     public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
-        ItemStack playerTool = screen.findUsableTool(action.toolType());
         ItemStack icon = playerTool != null ? playerTool : GtToolSupport.defaultIcon(action.toolType());
         if (icon != null) GuiDraw.drawItem(icon, 1, 1, 16, 16, context.getCurrentDrawingZ());
         if (playerTool == null) {
@@ -61,7 +61,9 @@ final class GtToolActionButton extends Widget<GtToolActionButton> implements Int
     @Override
     public void onUpdate() {
         super.onUpdate();
-        markTooltipDirty();
+        boolean wasAvailable = playerTool != null;
+        playerTool = screen.findUsableTool(action.toolType());
+        if (wasAvailable != (playerTool != null)) markTooltipDirty();
     }
 
     @Override

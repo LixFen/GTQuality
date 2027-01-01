@@ -10,6 +10,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StatCollector;
 import net.minecraftforge.fluids.FluidStack;
@@ -487,6 +488,21 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
     }
 
     private static void writeLegacyHudData(TileEntity tile, NBTTagCompound data) {
+        if (tile instanceof MultiTileEntityMultiBlockPart || tile instanceof MultiTileEntityAxle
+            || tile instanceof MultiTileEntityWireElectric
+            || EnergyAverages.type(tile) != null) {
+            data.setInteger("gt.mte.id", ((IMultiTileEntity) tile).getMultiTileEntityID());
+            if (tile instanceof MultiTileEntityMultiBlockPart) {
+                ChunkCoordinates pos = ((MultiTileEntityMultiBlockPart) tile).mTargetPos;
+                if (pos != null) {
+                    data.setBoolean("gt.target", true);
+                    data.setInteger("gt.target.x", pos.posX);
+                    data.setInteger("gt.target.y", pos.posY);
+                    data.setInteger("gt.target.z", pos.posZ);
+                }
+            }
+            return;
+        }
         NBTTagCompound serialized = new NBTTagCompound();
         tile.writeToNBT(serialized);
         copyHudTags(tile, serialized, data);
@@ -511,8 +527,6 @@ public enum GT6WDMlaProvider implements IBlockComponentProvider, IServerDataProv
         } else if (tile instanceof TileEntityBase08FluidContainer || tile instanceof TileEntityBase08Barrel
             || tile instanceof MultiTileEntityTank) {
                 copyTags(source, target, "gt.tank");
-            } else if (tile instanceof MultiTileEntityMultiBlockPart) {
-                copyTags(source, target, "gt.target", "gt.target.x", "gt.target.y", "gt.target.z");
             } else if (tile instanceof MultiTileEntityAnvil) {
                 copyTags(source, target, "gt.durability", "gt.facing");
             } else if (tile instanceof MultiTileEntityEngineSteam) {
