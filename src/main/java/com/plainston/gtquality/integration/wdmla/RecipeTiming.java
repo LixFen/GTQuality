@@ -70,7 +70,8 @@ public final class RecipeTiming {
 
     public static String number(double value) {
         String text = String.format(Locale.ROOT, "%.2f", value);
-        return text.replaceFirst("\\.?0+$", "");
+        if (!text.endsWith("0")) return text;
+        return text.substring(0, text.length() - (text.endsWith(".00") ? 3 : 1));
     }
 
     public static int rateColor(double rate, int normal) {

@@ -80,17 +80,19 @@ public final class GT6WailaItemRenderer implements IWailaTooltipRenderer {
     @Override
     public void draw(String[] params, IWailaCommonAccessor accessor) {
         if (params.length < 3) return;
-        ItemStack stack = cache.get(cacheKey(params));
+        String key = cacheKey(params);
+        ItemStack stack = cache.get(key);
         if (stack == null) {
             stack = decode(params);
             if (stack == null) return;
             if (cache.size() >= CACHE_LIMIT) cache.clear();
-            cache.put(cacheKey(params), stack);
+            cache.put(key, stack);
         }
         boolean withText = hasText(params);
         if (withText) {
             GL11.glPushMatrix();
-            GL11.glScalef(scale(params), scale(params), 1.0F);
+            float scale = scale(params);
+            GL11.glScalef(scale, scale, 1.0F);
         }
         net.minecraft.client.renderer.RenderHelper.enableGUIStandardItemLighting();
         DisplayUtil.renderStack(0, 0, stack);
@@ -116,7 +118,7 @@ public final class GT6WailaItemRenderer implements IWailaTooltipRenderer {
 
     private static String cacheKey(String[] params) {
         StringBuilder builder = new StringBuilder();
-        for (String param : params) builder.append(param)
+        for (int i = 0; i < Math.min(4, params.length); i++) builder.append(params[i])
             .append('\u0001');
         return builder.toString();
     }

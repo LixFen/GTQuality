@@ -18,6 +18,23 @@ import org.spongepowered.asm.lib.tree.MethodNode;
 class EnergyAverageHookTest {
 
     @Test
+    void bothHudProvidersEnableSamplingDuringCommonRegistration() throws Exception {
+        String base = "com/plainston/gtquality/integration/";
+        assertEnablesSampling(method(base + "waila/GT6WailaIntegration", "callbackRegister"));
+        assertEnablesSampling(method(base + "wdmla/GTQualityWDMlaPlugin", "register"));
+    }
+
+    private static void assertEnablesSampling(MethodNode registration) {
+        for (AbstractInsnNode instruction : registration.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if ("com/plainston/gtquality/integration/wdmla/EnergyAverages".equals(call.owner)
+                && "enable".equals(call.name)) return;
+        }
+        throw new AssertionError(registration.name + " does not enable sampling");
+    }
+
+    @Test
     void converterCoversBothPacketModesAndBothEmissionRoutes() throws Exception {
         MethodNode conversion = method("gregapi/tileentity/behavior/TE_Behavior_Energy_Converter", "doConversion");
         int side = 0, network = 0;

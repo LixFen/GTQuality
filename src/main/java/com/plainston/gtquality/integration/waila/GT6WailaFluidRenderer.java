@@ -28,24 +28,26 @@ public final class GT6WailaFluidRenderer implements IWailaVariableWidthTooltipRe
     private int maxLineWidth;
 
     public static String create(String label, String fluidName, String localizedName, long amount, long capacity) {
-        return SpecialChars.getRenderString(
-            NAME,
-            sanitize(label),
-            sanitize(fluidName == null ? "EMPTYFLUID" : fluidName),
-            sanitize(localizedName),
-            Long.toString(Math.max(0, amount)),
-            Long.toString(Math.max(0, capacity)));
+        return renderString(label, fluidName, localizedName, amount, capacity, false);
     }
 
     public static String createIcon(String fluidName, String localizedName, long amount) {
+        return renderString("", fluidName, localizedName, amount, 0, true);
+    }
+
+    private static String renderString(String label, String fluidName, String localizedName, long amount, long capacity,
+        boolean icon) {
+        String name = sanitize(fluidName == null ? "EMPTYFLUID" : fluidName);
+        amount = Math.max(0, amount);
+        capacity = Math.max(0, capacity);
+        String text = buildText(sanitize(label), name, sanitize(localizedName), amount, capacity, icon);
         return SpecialChars.getRenderString(
             NAME,
-            "",
-            sanitize(fluidName == null ? "EMPTYFLUID" : fluidName),
-            sanitize(localizedName),
-            Long.toString(Math.max(0, amount)),
-            "0",
-            "icon");
+            sanitize(text),
+            name,
+            Long.toString(amount),
+            Long.toString(capacity),
+            icon ? "icon" : "bar");
     }
 
     private static String sanitize(String text) {
@@ -56,7 +58,7 @@ public final class GT6WailaFluidRenderer implements IWailaVariableWidthTooltipRe
 
     @Override
     public Dimension getSize(String[] params, IWailaCommonAccessor accessor) {
-        int width = Minecraft.getMinecraft().fontRenderer.getStringWidth(buildText(params)) + (isIcon(params) ? 16 : 4);
+        int width = Minecraft.getMinecraft().fontRenderer.getStringWidth(params[0]) + (isIcon(params) ? 16 : 4);
         if (isIcon(params)) {
             return new Dimension(
                 Math.max(1, (int) Math.ceil(width * ICON_SCALE)),
@@ -69,8 +71,8 @@ public final class GT6WailaFluidRenderer implements IWailaVariableWidthTooltipRe
     public void draw(String[] params, IWailaCommonAccessor accessor) {
         String fluidName = params.length > 1 ? params[1] : "EMPTYFLUID";
         boolean empty = "EMPTYFLUID".equals(fluidName);
-        long amount = parseLong(params, 3);
-        long capacity = parseLong(params, 4);
+        long amount = parseLong(params, 2);
+        long capacity = parseLong(params, 3);
         Fluid fluid = empty ? null : FluidRegistry.getFluid(fluidName);
         if (isIcon(params)) {
             GL11.glPushMatrix();
@@ -96,7 +98,7 @@ public final class GT6WailaFluidRenderer implements IWailaVariableWidthTooltipRe
         Gui.drawRect(0, HEIGHT - 1, width, HEIGHT, 0xFF505050);
         Gui.drawRect(0, 0, 1, HEIGHT, 0xFF505050);
         Gui.drawRect(width - 1, 0, width, HEIGHT, 0xFF505050);
-        Minecraft.getMinecraft().fontRenderer.drawStringWithShadow(buildText(params), 2, 2, 0xFFFFFFFF);
+        Minecraft.getMinecraft().fontRenderer.drawStringWithShadow(params[0], 2, 2, 0xFFFFFFFF);
     }
 
     private static void drawIcon(String[] params, Fluid fluid, boolean empty) {
@@ -109,7 +111,7 @@ public final class GT6WailaFluidRenderer implements IWailaVariableWidthTooltipRe
         Gui.drawRect(0, 11, 12, 12, 0xFF505050);
         Gui.drawRect(0, 0, 1, 12, 0xFF505050);
         Gui.drawRect(11, 0, 12, 12, 0xFF505050);
-        Minecraft.getMinecraft().fontRenderer.drawStringWithShadow(buildText(params), 13, 2, 0xFFFFFFFF);
+        Minecraft.getMinecraft().fontRenderer.drawStringWithShadow(params[0], 13, 2, 0xFFFFFFFF);
     }
 
     private static void drawFluid(Fluid fluid, int x, int y, int width, int height) {
@@ -132,16 +134,12 @@ public final class GT6WailaFluidRenderer implements IWailaVariableWidthTooltipRe
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
-    private static String buildText(String[] params) {
-        String label = params.length > 0 ? params[0] : "";
-        String fluidName = params.length > 1 ? params[1] : "EMPTYFLUID";
-        String localizedName = params.length > 2 ? params[2] : "";
-        long amount = parseLong(params, 3);
-        long capacity = parseLong(params, 4);
+    private static String buildText(String label, String fluidName, String localizedName, long amount, long capacity,
+        boolean icon) {
         boolean empty = "EMPTYFLUID".equals(fluidName);
         String suffix = localizedName.isEmpty() ? (empty ? "" : fluidName) : localizedName;
         String unit = unit();
-        if (isIcon(params)) {
+        if (icon) {
             return String.format(Locale.ROOT, "%s %s %s", formatAmount(amount), unit, suffix)
                 .trim();
         }
@@ -168,7 +166,7 @@ public final class GT6WailaFluidRenderer implements IWailaVariableWidthTooltipRe
     }
 
     private static boolean isIcon(String[] params) {
-        return params.length > 5 && "icon".equals(params[5]);
+        return params.length > 4 && "icon".equals(params[4]);
     }
 
     private static String unit() {

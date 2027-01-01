@@ -1,6 +1,7 @@
 package com.plainston.gtquality.integration.waila;
 
 import com.plainston.gtquality.GTQualityConfig;
+import com.plainston.gtquality.integration.wdmla.EnergyAverages;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import mcp.mobius.waila.api.IWailaRegistrar;
@@ -16,6 +17,7 @@ public final class GT6WailaIntegration {
         GT6WailaProvider provider = GT6WailaProvider.INSTANCE;
         registrar.registerBodyProvider(provider, net.minecraft.block.Block.class);
         registrar.registerNBTProvider(provider, net.minecraft.block.Block.class);
+        EnergyAverages.enable();
 
         if (FMLCommonHandler.instance()
             .getSide()

@@ -1,7 +1,6 @@
 package com.plainston.gtquality.integration.waila;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -19,6 +18,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
 
 import com.plainston.gtquality.GTQualityConfig;
+import com.plainston.gtquality.integration.GT6HudData;
+import com.plainston.gtquality.integration.HudItems;
 import com.plainston.gtquality.integration.wdmla.EnergyWindow;
 import com.plainston.gtquality.integration.wdmla.RecipeTiming;
 
@@ -31,7 +32,6 @@ import gregapi.data.MT;
 import gregapi.item.multiitem.MultiItemTool;
 import gregapi.oredict.OreDictMaterial;
 import gregapi.oredict.OreDictPrefix;
-import gregapi.recipes.Recipe;
 import gregapi.tileentity.connectors.MultiTileEntityAxle;
 import gregapi.tileentity.connectors.MultiTileEntityPipeFluid;
 import gregapi.tileentity.connectors.MultiTileEntityWireElectric;
@@ -69,8 +69,6 @@ public enum GT6WailaProvider implements IWailaDataProvider {
 
     INSTANCE;
 
-    private static final int MAX_INTERNAL_ITEM_TYPES = 3;
-
     @Override
     public ItemStack getWailaStack(IWailaDataAccessor accessor, IWailaConfigHandler config) {
         return null;
@@ -91,29 +89,29 @@ public enum GT6WailaProvider implements IWailaDataProvider {
         NBTTagCompound data = accessor.getNBTData();
         if (data != null) {
             if (tile instanceof MultiTileEntityMultiBlockPart) {
-                if (data.hasKey(GT6WailaData.TARGET)) {
+                if (data.hasKey(GT6HudData.TARGET)) {
                     int x = data.getInteger("gt.target.x");
                     int y = data.getInteger("gt.target.y");
                     int z = data.getInteger("gt.target.z");
                     TileEntity target = accessor.getWorld()
                         .getTileEntity(x, y, z);
-                    NBTTagCompound targetData = data.getCompoundTag(GT6WailaData.TARGET);
-                    if (target != null && targetData.getBoolean(GT6WailaData.READY)) {
+                    NBTTagCompound targetData = data.getCompoundTag(GT6HudData.TARGET);
+                    if (target != null && targetData.getBoolean(GT6HudData.READY)) {
                         appendMachineInfo(currenttip, target, targetData, accessor, true);
-                        if (targetData.hasKey(GT6WailaData.STORAGE)) {
+                        if (targetData.hasKey(GT6HudData.STORAGE)) {
                             appendStorage(currenttip, target, targetData, accessor);
                         }
                     }
-                } else if (data.getBoolean(GT6WailaData.READY)) {
+                } else if (data.getBoolean(GT6HudData.READY)) {
                     appendMachineInfo(currenttip, tile, data, accessor, false);
                 }
-            } else if (tile != null && data.getBoolean(GT6WailaData.READY)) {
+            } else if (tile != null && data.getBoolean(GT6HudData.READY)) {
                 appendMachineInfo(currenttip, tile, data, accessor, false);
-                if (data.hasKey(GT6WailaData.FLUIDS)) appendFluidStorage(currenttip, data);
-            } else if (data.hasKey(GT6WailaData.FLUIDS)) {
+                if (data.hasKey(GT6HudData.FLUIDS)) appendFluidStorage(currenttip, data);
+            } else if (data.hasKey(GT6HudData.FLUIDS)) {
                 appendFluidStorage(currenttip, data);
             }
-            if (data.hasKey(GT6WailaData.STORAGE)) appendStorage(currenttip, tile, data, accessor);
+            if (data.hasKey(GT6HudData.STORAGE)) appendStorage(currenttip, tile, data, accessor);
         }
         appendHarvest(currenttip, accessor);
         return currenttip;
@@ -123,7 +121,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
         if (!GTQualityConfig.wailaIntegration) return false;
         if (!(accessor.getTileEntity() instanceof MultiTileEntityMultiBlockPart)) return false;
         NBTTagCompound data = accessor.getNBTData();
-        return data != null && data.getBoolean(GT6WailaData.READY);
+        return data != null && data.getBoolean(GT6HudData.READY);
     }
 
     public List<String> getWailaAdvancedBody(ItemStack itemStack, List<String> currenttip, IWailaDataAccessor accessor,
@@ -131,7 +129,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
         if (!GTQualityConfig.wailaIntegration) return currenttip;
         if (!(accessor.getTileEntity() instanceof MultiTileEntityMultiBlockPart)) return currenttip;
         NBTTagCompound data = accessor.getNBTData();
-        if (data == null || !data.getBoolean(GT6WailaData.READY)) return currenttip;
+        if (data == null || !data.getBoolean(GT6HudData.READY)) return currenttip;
         int side = accessor.getPosition() == null ? -1 : accessor.getPosition().sideHit;
         appendMultiblockPartDetails(currenttip, data, side);
         return currenttip;
@@ -147,42 +145,44 @@ public enum GT6WailaProvider implements IWailaDataProvider {
     public NBTTagCompound getNBTData(EntityPlayerMP player, TileEntity te, NBTTagCompound tag, World world, int x,
         int y, int z) {
         if (!GTQualityConfig.wailaIntegration) return tag;
-        GT6WailaData.appendServerData(te, world, tag);
+        GT6HudData.WAILA.appendServerData(te, world, tag);
         return tag;
     }
 
     private static void appendMultiblockPartDetails(List<String> tip, NBTTagCompound data, int side) {
         if (side < 0 || side >= 6) return;
         int bit = 1 << side;
-        NBTTagCompound inputTypes = data.getCompoundTag(GT6WailaData.PART_ENERGY_INPUT_TYPES);
-        NBTTagCompound outputTypes = data.getCompoundTag(GT6WailaData.PART_ENERGY_OUTPUT_TYPES);
+        NBTTagCompound inputTypes = data.getCompoundTag(GT6HudData.PART_ENERGY_INPUT_TYPES);
+        NBTTagCompound outputTypes = data.getCompoundTag(GT6HudData.PART_ENERGY_OUTPUT_TYPES);
         appendPartEnergyTypes(tip, inputTypes.getTagList(Integer.toString(side), 8), "part_energy_input");
         NBTTagList energyOutput = outputTypes.getTagList(Integer.toString(side), 8);
         appendPartEnergyTypes(tip, energyOutput, "part_energy_output");
-        if (energyOutput.tagCount() > 0 && hasSide(data.getInteger(GT6WailaData.PART_ENERGY_AUTO_OUTPUT_SIDES), side)) {
+        if (energyOutput.tagCount() > 0
+            && GT6HudData.hasSide(data.getInteger(GT6HudData.PART_ENERGY_AUTO_OUTPUT_SIDES), side)) {
             tip.add(String.format(Locale.ROOT, tr("part_energy_active_output"), partEnergyTypeNames(energyOutput)));
         }
-        if (hasSide(data.getInteger(GT6WailaData.PART_FLUID_INPUT_SIDES), side)) tip.add(tr("part_fluid_input"));
-        if (hasSide(data.getInteger(GT6WailaData.PART_FLUID_OUTPUT_SIDES), side)) {
+        if (GT6HudData.hasSide(data.getInteger(GT6HudData.PART_FLUID_INPUT_SIDES), side))
+            tip.add(tr("part_fluid_input"));
+        if (GT6HudData.hasSide(data.getInteger(GT6HudData.PART_FLUID_OUTPUT_SIDES), side)) {
             tip.add(tr("part_fluid_output"));
             appendPartAutoOutput(
                 tip,
                 data,
                 side,
-                GT6WailaData.PART_FLUID_AUTO_OUTPUT_SIDES,
-                GT6WailaData.PART_FLUID_AUTO_OUTPUT_DISABLED_SIDES,
+                GT6HudData.PART_FLUID_AUTO_OUTPUT_SIDES,
+                GT6HudData.PART_FLUID_AUTO_OUTPUT_DISABLED_SIDES,
                 "part_fluid_active_output",
                 "part_fluid_auto_output_disabled");
         }
-        if (hasSide(data.getInteger(GT6WailaData.PART_ITEM_INPUT_SIDES), side)) tip.add(tr("part_item_input"));
-        if (hasSide(data.getInteger(GT6WailaData.PART_ITEM_OUTPUT_SIDES), side)) {
+        if (GT6HudData.hasSide(data.getInteger(GT6HudData.PART_ITEM_INPUT_SIDES), side)) tip.add(tr("part_item_input"));
+        if (GT6HudData.hasSide(data.getInteger(GT6HudData.PART_ITEM_OUTPUT_SIDES), side)) {
             tip.add(tr("part_item_output"));
             appendPartAutoOutput(
                 tip,
                 data,
                 side,
-                GT6WailaData.PART_ITEM_AUTO_OUTPUT_SIDES,
-                GT6WailaData.PART_ITEM_AUTO_OUTPUT_DISABLED_SIDES,
+                GT6HudData.PART_ITEM_AUTO_OUTPUT_SIDES,
+                GT6HudData.PART_ITEM_AUTO_OUTPUT_DISABLED_SIDES,
                 "part_item_active_output",
                 "part_item_auto_output_disabled");
         }
@@ -191,8 +191,8 @@ public enum GT6WailaProvider implements IWailaDataProvider {
     private static void appendPartAutoOutput(List<String> tip, NBTTagCompound data, int side, String enabledSidesKey,
         String disabledSidesKey, String enabledLabelKey, String disabledLabelKey) {
         String labelKey;
-        if (hasSide(data.getInteger(enabledSidesKey), side)) labelKey = enabledLabelKey;
-        else if (hasSide(data.getInteger(disabledSidesKey), side)) labelKey = disabledLabelKey;
+        if (GT6HudData.hasSide(data.getInteger(enabledSidesKey), side)) labelKey = enabledLabelKey;
+        else if (GT6HudData.hasSide(data.getInteger(disabledSidesKey), side)) labelKey = disabledLabelKey;
         else return;
         tip.add(tr(labelKey));
     }
@@ -211,15 +211,10 @@ public enum GT6WailaProvider implements IWailaDataProvider {
         return names.toString();
     }
 
-    private static boolean hasSide(int sideMask, int side) {
-        return side >= 0 && (sideMask & (1 << side)) != 0;
-    }
-
     private static void appendMachineInfo(List<String> tip, TileEntity tile, NBTTagCompound data,
         IWailaDataAccessor accessor, boolean throughMultiblockPart) {
-        if (data.getBoolean(GT6WailaData.STATE_SUPPORTED)) {
-            if (tile instanceof MultiTileEntityBasicMachine) appendBasicMachineState(tip, data);
-            else appendInterfaceMachineState(tip, data);
+        if (data.getBoolean(GT6HudData.STATE_SUPPORTED)) {
+            addStateLine(tip, GT6HudData.stateKey(data, tile instanceof MultiTileEntityBasicMachine));
         }
         if (tile instanceof MultiTileEntityBasicMachine) appendBasicMachineInfo(tip, data);
         appendEnergyAverages(tip, data);
@@ -228,7 +223,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
             addLine(
                 tip,
                 "temperature",
-                data.getShort("gt.temperature") + " / " + data.getLong("gtquality.max_temperature") + " K");
+                data.getLong("gt.temperature") + " / " + data.getLong("gtquality.max_temperature") + " K");
             appendMaterials(tip, data.getCompoundTag("gt.materials"));
         } else if (tile instanceof MultiTileEntityMold) {
             appendMoldInfo(tip, (MultiTileEntityMold) tile, data);
@@ -239,7 +234,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
         } else if (tile instanceof MultiTileEntityGeneratorFluidBed) {
             appendFluidBed(tip, data, throughMultiblockPart);
         } else if (tile instanceof MultiTileEntityGeneratorLiquid) {
-            appendLiquidGenerator(tip, data, FM.Burn.mRecipeFluidMap, throughMultiblockPart);
+            appendLiquidGenerator(tip, data, throughMultiblockPart);
         } else if (tile instanceof MultiTileEntityRock) {
             addItem(tip, "rock_content", getItem(data, "gt.value"));
         } else if (tile instanceof TileEntityBase08FluidContainer) {
@@ -285,7 +280,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
             appendBush(tip, data);
         }
 
-        if (throughMultiblockPart && !hasExplicitFluidGauges(tile) && data.hasKey(GT6WailaData.FLUIDS)) {
+        if (throughMultiblockPart && !hasExplicitFluidGauges(tile) && data.hasKey(GT6HudData.FLUIDS)) {
             appendFluidStorage(tip, data);
         }
     }
@@ -336,7 +331,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
     }
 
     private static void appendBoiler(List<String> tip, NBTTagCompound data, boolean throughMultiblockPart) {
-        NBTTagCompound params = data.getCompoundTag(GT6WailaData.PARAMS);
+        NBTTagCompound params = data.getCompoundTag(GT6HudData.PARAMS);
         FluidStack fuel = getFluid(data, "gt.tank.0");
         FluidStack steam = getFluid(data, "gt.tank.1");
         long steamCapacity = Math.max(1, params.getLong("gt.capacity.su"));
@@ -356,8 +351,9 @@ public enum GT6WailaProvider implements IWailaDataProvider {
     }
 
     private static void appendSolidGenerator(List<String> tip, NBTTagCompound data) {
-        ItemStack fuel = getInventory(data).get(0);
-        ItemStack ash = getInventory(data).get(1);
+        Map<Integer, ItemStack> inventory = HudItems.getInventory(data);
+        ItemStack fuel = inventory.get(0);
+        ItemStack ash = inventory.get(1);
         if (ash == null && fuel != null && FM.Furnace.mRecipeItemMap.get(fuel) == null) {
             ash = fuel;
             fuel = null;
@@ -365,7 +361,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
         addItem(tip, "fuel", fuel);
         addItem(tip, "ash", ash);
         if (data.hasKey("gt.active")) {
-            long output = data.getCompoundTag(GT6WailaData.PARAMS)
+            long output = data.getCompoundTag(GT6HudData.PARAMS)
                 .getLong("gt.output");
             long ticks = output <= 0 ? data.getLong("gt.energy") : data.getLong("gt.energy") / output;
             addLine(tip, "burn_time", formatTime(ticks));
@@ -374,8 +370,9 @@ public enum GT6WailaProvider implements IWailaDataProvider {
     }
 
     private static void appendFluidBed(List<String> tip, NBTTagCompound data, boolean throughMultiblockPart) {
-        ItemStack fuel = getInventory(data).get(0);
-        ItemStack ash = getInventory(data).get(1);
+        Map<Integer, ItemStack> inventory = HudItems.getInventory(data);
+        ItemStack fuel = inventory.get(0);
+        ItemStack ash = inventory.get(1);
         if (ash == null && fuel != null && FM.FluidBed.mRecipeItemMap.get(fuel) == null) {
             ash = fuel;
             fuel = null;
@@ -384,7 +381,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
         addItem(tip, "fuel", fuel);
         addItem(tip, "ash", ash);
         if (data.hasKey("gt.active")) {
-            long output = data.getCompoundTag(GT6WailaData.PARAMS)
+            long output = data.getCompoundTag(GT6HudData.PARAMS)
                 .getLong("gt.output");
             long ticks = output <= 0 ? data.getLong("gt.energy") : data.getLong("gt.energy") / output;
             addLine(tip, "burn_time", formatTime(ticks));
@@ -392,42 +389,17 @@ public enum GT6WailaProvider implements IWailaDataProvider {
         }
     }
 
-    private static void appendLiquidGenerator(List<String> tip, NBTTagCompound data, Map<String, ?> recipeMap,
-        boolean throughMultiblockPart) {
-        FluidStack fuel = getFluid(data, "gt.tank");
+    private static void appendLiquidGenerator(List<String> tip, NBTTagCompound data, boolean throughMultiblockPart) {
         long output = Math.max(
             1,
-            data.getCompoundTag(GT6WailaData.PARAMS)
+            data.getCompoundTag(GT6HudData.PARAMS)
                 .getLong("gt.output"));
-        if (throughMultiblockPart) addFluidGauge(tip, "fuel", fuel, output * 10);
+        if (throughMultiblockPart) addFluidGauge(tip, "fuel", getFluid(data, "gt.tank"), output * 10);
         if (data.hasKey("gt.active")) {
-            double rate = getFuelConsumption(recipeMap, fuel, output);
+            double rate = data.getDouble(GT6HudData.FUEL_RATE);
             addLine(tip, "fuel_rate", String.format(Locale.ROOT, "%.2f L/t", rate));
             addLine(tip, "heat_output", output + " HU/t");
         }
-    }
-
-    private static double getFuelConsumption(Map<String, ?> recipeMap, FluidStack fuel, long output) {
-        if (fuel == null) return 0;
-        Object recipesObject = recipeMap.get(
-            fuel.getFluid()
-                .getName());
-        if (!(recipesObject instanceof Iterable<?>recipes)) return 0;
-        for (Object entry : recipes) {
-            if (!(entry instanceof Recipe recipe)) continue;
-            long fuelHeat = -recipe.mEUt * recipe.mDuration;
-            if (fuelHeat <= 0) return 0;
-            if (recipe.mFluidInputs != null) {
-                for (FluidStack input : recipe.mFluidInputs) {
-                    if (input != null && input.isFluidEqual(fuel) && input.amount > 0) {
-                        fuelHeat /= input.amount;
-                        break;
-                    }
-                }
-            }
-            return fuelHeat <= 0 ? 0 : output / (double) fuelHeat;
-        }
-        return 0;
     }
 
     private static void appendAnvil(List<String> tip, NBTTagCompound data, IWailaDataAccessor accessor) {
@@ -444,7 +416,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
     }
 
     private static void appendSteamEngine(List<String> tip, NBTTagCompound data) {
-        NBTTagCompound params = data.getCompoundTag(GT6WailaData.PARAMS);
+        NBTTagCompound params = data.getCompoundTag(GT6HudData.PARAMS);
         long capacity = Math.max(1, params.getLong(CS.NBT_CAPACITY));
         long energy = data.getLong(CS.NBT_ENERGY);
         addProgressGauge(tip, "stored_ku", energy, capacity, null);
@@ -463,7 +435,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
 
     private static void appendSteamTurbine(List<String> tip, NBTTagCompound data) {
         long output = data.hasKey("gt.output.su") ? data.getLong("gt.output.su") : amount(getFluid(data, "gt.tank.0"));
-        long input = data.getCompoundTag(GT6WailaData.PARAMS)
+        long input = data.getCompoundTag(GT6HudData.PARAMS)
             .getLong("gt.input");
         if (output > input * 2) {
             addLine(tip, "state", tr("overpowered"));
@@ -474,7 +446,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
     }
 
     private static void appendMixingBowl(List<String> tip, NBTTagCompound data, boolean throughMultiblockPart) {
-        Map<Integer, ItemStack> inventory = getInventory(data);
+        Map<Integer, ItemStack> inventory = HudItems.getInventory(data);
         List<ItemStack> inputs = new ArrayList<>();
         for (Map.Entry<Integer, ItemStack> entry : inventory.entrySet()) {
             if (entry.getKey() != 6) mergeStack(inputs, entry.getValue());
@@ -502,7 +474,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
     }
 
     private static void appendSifter(List<String> tip, NBTTagCompound data) {
-        Map<Integer, ItemStack> inventory = getInventory(data);
+        Map<Integer, ItemStack> inventory = HudItems.getInventory(data);
         addItem(tip, "item_input", inventory.get(0));
         int lastSlot = inventory.keySet()
             .stream()
@@ -513,19 +485,15 @@ public enum GT6WailaProvider implements IWailaDataProvider {
     }
 
     private static void appendLiquidMotor(List<String> tip, NBTTagCompound data, boolean throughMultiblockPart) {
-        long output = data.getCompoundTag(GT6WailaData.PARAMS)
+        long output = data.getCompoundTag(GT6HudData.PARAMS)
             .getLong("gt.output");
-        FluidStack fuel = getFluid(data, "gt.tank.0");
         if (throughMultiblockPart) {
             long capacity = Math.max(1, output * 10);
-            addFluidGauge(tip, "fuel", fuel, capacity);
+            addFluidGauge(tip, "fuel", getFluid(data, "gt.tank.0"), capacity);
             addFluidGauge(tip, "exhaust", getFluid(data, "gt.tank.1"), capacity);
         }
         if (data.hasKey("gt.energy")) {
-            addLine(
-                tip,
-                "fuel_rate",
-                String.format(Locale.ROOT, "%.2f L/t", getFuelConsumption(FM.Engine.mRecipeFluidMap, fuel, output)));
+            addLine(tip, "fuel_rate", String.format(Locale.ROOT, "%.2f L/t", data.getDouble(GT6HudData.FUEL_RATE)));
             addLine(tip, "energy_output", output + " RU/t");
         }
     }
@@ -536,7 +504,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
             addFluidGauge(tip, "coolant", coolant, 64000);
             addFluidGauge(tip, "hot_fluid", getFluid(data, "gt.tank.1"), 64000);
         }
-        Map<Integer, ItemStack> rods = getInventory(data);
+        Map<Integer, ItemStack> rods = HudItems.getInventory(data);
         long heat = 0;
         for (Map.Entry<Integer, ItemStack> entry : rods.entrySet()) {
             ItemStack rod = entry.getValue();
@@ -604,8 +572,8 @@ public enum GT6WailaProvider implements IWailaDataProvider {
     }
 
     private static void appendBasicMachineInfo(List<String> tip, NBTTagCompound data) {
-        boolean active = data.getBoolean(GT6WailaData.RECIPE_ACTIVE);
-        boolean completed = data.getBoolean(GT6WailaData.RECIPE_COMPLETED);
+        boolean active = data.getBoolean(GT6HudData.RECIPE_ACTIVE);
+        boolean completed = data.getBoolean(GT6HudData.RECIPE_COMPLETED);
         if (active || completed) {
             long maxProgress = Math
                 .max(1, active ? data.getLong("gt.maxprogress") : data.getLong("gtquality.recipe.work"));
@@ -638,40 +606,16 @@ public enum GT6WailaProvider implements IWailaDataProvider {
                         0.75F));
             }
 
-            Map<Integer, ItemStack> itemOutputs = getItemList(data.getTagList(GT6WailaData.RECIPE_ITEM_OUTPUTS, 10));
+            List<ItemStack> itemOutputs = HudItems.readList(data.getTagList(GT6HudData.RECIPE_ITEM_OUTPUTS, 10));
             addRecipeItems(tip, "recipe_item_outputs", itemOutputs);
 
-            NBTTagList fluidOutputs = data.getTagList(GT6WailaData.RECIPE_FLUID_OUTPUTS, 10);
+            NBTTagList fluidOutputs = data.getTagList(GT6HudData.RECIPE_FLUID_OUTPUTS, 10);
             if (fluidOutputs.tagCount() > 0) tip.add(tr("recipe_fluid_outputs") + ":");
             for (int i = 0; i < fluidOutputs.tagCount(); i++) {
                 FluidStack fluid = FluidStack.loadFluidStackFromNBT(fluidOutputs.getCompoundTagAt(i));
                 addNamedFluid(tip, fluid);
             }
         }
-    }
-
-    private static void appendBasicMachineState(List<String> tip, NBTTagCompound data) {
-        String state;
-        if (!data.getBoolean(GT6WailaData.STATE_ON) || !data.getBoolean(GT6WailaData.STATE_PASSIVE)) {
-            state = "state.stopped";
-        } else if (data.getBoolean(GT6WailaData.STATE_ACTIVE)
-            && ((data.getBoolean(GT6WailaData.RECIPE_ACTIVE) && data.getLong("gt.maxprogress") > 0)
-                || data.getBoolean(GT6WailaData.RECIPE_COMPLETED))) {
-                    state = "state.running";
-                } else
-            if (!data.getBoolean(GT6WailaData.RECIPE_ACTIVE) && data.getLong("gt.maxprogress") <= 0) {
-                state = "state.idle";
-            } else {
-                state = "state.stopped";
-            }
-        addStateLine(tip, state);
-    }
-
-    private static void appendInterfaceMachineState(List<String> tip, NBTTagCompound data) {
-        String state = !data.getBoolean(GT6WailaData.STATE_ON) || !data.getBoolean(GT6WailaData.STATE_PASSIVE)
-            ? "state.stopped"
-            : data.getBoolean(GT6WailaData.STATE_ACTIVE) ? "state.running" : "state.idle";
-        addStateLine(tip, state);
     }
 
     private static void addStateLine(List<String> tip, String stateKey) {
@@ -826,21 +770,11 @@ public enum GT6WailaProvider implements IWailaDataProvider {
 
     private static void mergeStack(List<ItemStack> items, ItemStack stack) {
         if (stack == null || stack.stackSize <= 0 || IL.Display_Fluid.equal(stack, true, true)) return;
-        ItemStack normalized = stack.copy();
-        normalized.stackSize = 1;
-        for (ItemStack existing : items) {
-            ItemStack comparable = existing.copy();
-            comparable.stackSize = 1;
-            if (ItemStack.areItemStacksEqual(comparable, normalized)) {
-                existing.stackSize += stack.stackSize;
-                return;
-            }
-        }
-        items.add(stack.copy());
+        HudItems.merge(items, stack);
     }
 
     private static void addLimitedItemLines(List<String> tip, List<ItemStack> items, boolean forceCount) {
-        int limit = Math.min(MAX_INTERNAL_ITEM_TYPES, items.size());
+        int limit = Math.min(GT6HudData.WAILA_ITEM_LIMIT, items.size());
         for (int i = 0; i < limit; i++) {
             ItemStack stack = items.get(i);
             tip.add(compactItemLine(stack, forceCount));
@@ -850,14 +784,14 @@ public enum GT6WailaProvider implements IWailaDataProvider {
         }
     }
 
-    private static void addRecipeItems(List<String> tip, String key, Map<Integer, ItemStack> items) {
+    private static void addRecipeItems(List<String> tip, String key, List<ItemStack> items) {
         if (items.isEmpty()) return;
         tip.add(tr(key) + ":");
-        for (ItemStack stack : items.values()) tip.add(compactItemLine(stack, true));
+        for (ItemStack stack : items) tip.add(compactItemLine(stack, true));
     }
 
     private static void appendFluidStorage(List<String> tip, NBTTagCompound data) {
-        NBTTagList fluids = data.getTagList(GT6WailaData.FLUIDS, 10);
+        NBTTagList fluids = data.getTagList(GT6HudData.FLUIDS, 10);
         for (int i = 0; i < fluids.tagCount(); i++) {
             NBTTagCompound entry = fluids.getCompoundTagAt(i);
             FluidStack fluid = FluidStack.loadFluidStackFromNBT(entry);
@@ -876,7 +810,7 @@ public enum GT6WailaProvider implements IWailaDataProvider {
 
     private static void appendStorage(List<String> tip, TileEntity tile, NBTTagCompound data,
         IWailaDataAccessor accessor) {
-        NBTTagCompound storage = data.getCompoundTag(GT6WailaData.STORAGE);
+        NBTTagCompound storage = data.getCompoundTag(GT6HudData.STORAGE);
         if (tile instanceof MultiTileEntityDrawerQuad) {
             MultiTileEntityDrawerQuad drawer = (MultiTileEntityDrawerQuad) tile;
             MovingObjectPosition hit = accessor.getPosition();
@@ -887,42 +821,21 @@ public enum GT6WailaProvider implements IWailaDataProvider {
                 (float) (hit.hitVec.yCoord - hit.blockY),
                 (float) (hit.hitVec.zCoord - hit.blockZ));
             int index = (coords[0] > 0.5F ? 1 : 0) | (coords[1] > 0.5F ? 2 : 0);
-            addStoredItems(tip, storage.getTagList(Integer.toString(index), 10));
+            addStoredItems(tip, storage, index);
             return;
         }
-        addStoredItems(tip, storage.getTagList("0", 10));
+        addStoredItems(tip, storage, 0);
     }
 
-    private static void addStoredItems(List<String> tip, NBTTagList list) {
-        List<ItemStack> items = new ArrayList<>();
-        for (int i = 0; i < list.tagCount(); i++) {
-            mergeStack(items, ItemStack.loadItemStackFromNBT(list.getCompoundTagAt(i)));
-        }
-        addLimitedItemLines(tip, items, false);
-    }
-
-    private static Map<Integer, ItemStack> getInventory(NBTTagCompound data) {
-        Map<Integer, ItemStack> items = new HashMap<>();
-        NBTTagList inventory = data.getTagList("gt.invlist", 10);
-        for (int i = 0; i < inventory.tagCount(); i++) {
-            NBTTagCompound itemTag = inventory.getCompoundTagAt(i);
-            ItemStack stack = ItemStack.loadItemStackFromNBT(itemTag);
-            if (stack != null) items.put(itemTag.getInteger("s"), stack);
-        }
-        return items;
-    }
-
-    private static Map<Integer, ItemStack> getItemList(NBTTagList itemList) {
-        Map<Integer, ItemStack> items = new HashMap<>();
-        for (int i = 0; i < itemList.tagCount(); i++) {
-            ItemStack stack = ItemStack.loadItemStackFromNBT(itemList.getCompoundTagAt(i));
-            if (stack != null && stack.stackSize > 0) items.put(i, stack);
-        }
-        return items;
+    private static void addStoredItems(List<String> tip, NBTTagCompound storage, int group) {
+        NBTTagList list = storage.getTagList(Integer.toString(group), 10);
+        addLimitedItemLines(tip, HudItems.readList(list), false);
+        int more = storage.getInteger(group + ".more");
+        if (more > 0) tip.add(String.format(Locale.ROOT, tr("more_items"), more));
     }
 
     private static ItemStack getItem(NBTTagCompound data, String key) {
-        return data.hasKey(key, 10) ? ItemStack.loadItemStackFromNBT(data.getCompoundTag(key)) : null;
+        return data.hasKey(key, 10) ? HudItems.read(data.getCompoundTag(key)) : null;
     }
 
     private static FluidStack getFluid(NBTTagCompound data, String key) {

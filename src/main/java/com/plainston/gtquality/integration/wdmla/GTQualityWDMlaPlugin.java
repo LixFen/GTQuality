@@ -21,6 +21,7 @@ import com.gtnewhorizons.wdmla.api.view.ClientViewGroup;
 import com.gtnewhorizons.wdmla.api.view.ItemView;
 import com.gtnewhorizons.wdmla.api.view.ViewGroup;
 import com.plainston.gtquality.GTQualityConfig;
+import com.plainston.gtquality.integration.HudItems;
 
 import gregapi.block.multitileentity.example.MultiTileEntityChest;
 import gregapi.tileentity.connectors.MultiTileEntityPipeFluid;
@@ -57,7 +58,7 @@ public class GTQualityWDMlaPlugin implements IWDMlaPlugin {
         registration.registerItemStorage(STORAGE, MultiTileEntityChest.class);
         registration.registerItemStorage(STORAGE, MultiTileEntityDrawerQuad.class);
         registration.registerBlockDataProvider(GT6_INFO, Block.class);
-        EnergyAverages.enabled = true;
+        EnergyAverages.enable();
         registration.registerFluidStorage(GT6_FLUIDS, TileEntityBase08FluidContainer.class);
         registration.registerFluidStorage(GT6_FLUIDS, MultiTileEntityBasicMachine.class);
         registration.registerFluidStorage(GT6_FLUIDS, TileEntityBase08Barrel.class);
@@ -122,19 +123,7 @@ public class GTQualityWDMlaPlugin implements IWDMlaPlugin {
             for (int slot = from; slot < to; slot++) {
                 ItemStack stack = inventory.getStackInSlot(slot);
                 if (stack == null || stack.stackSize <= 0) continue;
-                ItemStack normalized = stack.copy();
-                normalized.stackSize = 1;
-                ItemStack existing = null;
-                for (ItemStack item : items) {
-                    ItemStack comparable = item.copy();
-                    comparable.stackSize = 1;
-                    if (ItemStack.areItemStacksEqual(comparable, normalized)) {
-                        existing = item;
-                        break;
-                    }
-                }
-                if (existing != null) existing.stackSize += stack.stackSize;
-                else items.add(stack.copy());
+                HudItems.merge(items, stack);
             }
             return new ViewGroup<>(items);
         }

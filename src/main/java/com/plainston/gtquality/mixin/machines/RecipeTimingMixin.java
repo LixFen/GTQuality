@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.plainston.gtquality.integration.wdmla.EnergyAverages;
 import com.plainston.gtquality.integration.wdmla.RecipeTiming;
 
 import gregapi.tileentity.machines.MultiTileEntityBasicMachine;
@@ -50,6 +51,7 @@ public abstract class RecipeTimingMixin implements RecipeTiming.Access {
         require = 1,
         remap = false)
     private void gtquality$captureProgress(long timer, long energy, CallbackInfoReturnable<Boolean> cir) {
+        if (!EnergyAverages.isEnabled()) return;
         MultiTileEntityBasicMachine machine = (MultiTileEntityBasicMachine) (Object) this;
         gtquality$recipeTiming.advance(
             machine.mMaxProgress,
@@ -60,6 +62,7 @@ public abstract class RecipeTimingMixin implements RecipeTiming.Access {
 
     @Inject(method = "doWork", at = @At("HEAD"), require = 1, remap = false)
     private void gtquality$captureInput(long timer, CallbackInfo ci) {
+        if (!EnergyAverages.isEnabled()) return;
         MultiTileEntityBasicMachine machine = (MultiTileEntityBasicMachine) (Object) this;
         gtquality$recipeTiming.recordInput(
             Math.max(0, Math.min(machine.mInputMax, machine.mEnergy)),

@@ -1,6 +1,7 @@
-package com.plainston.gtquality.integration.waila;
+package com.plainston.gtquality.integration;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 import net.minecraft.inventory.IInventory;
@@ -9,6 +10,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.FluidStack;
@@ -16,14 +18,15 @@ import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidHandler;
 
 import com.plainston.gtquality.integration.wdmla.EnergyAverages;
-import com.plainston.gtquality.integration.wdmla.EnergyWindow;
 import com.plainston.gtquality.integration.wdmla.RecipeTiming;
 
 import gregapi.block.multitileentity.IMultiTileEntity;
 import gregapi.block.multitileentity.MultiTileEntityRegistry;
 import gregapi.code.TagData;
 import gregapi.data.CS;
+import gregapi.data.FM;
 import gregapi.data.IL;
+import gregapi.recipes.Recipe;
 import gregapi.tileentity.base.TileEntityBase01Root;
 import gregapi.tileentity.base.TileEntityBase09FacingSingle;
 import gregapi.tileentity.connectors.MultiTileEntityAxle;
@@ -44,6 +47,7 @@ import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 import gregapi.tileentity.multiblocks.TileEntityBase11MultiBlockConverter;
 import gregapi.tileentity.tank.TileEntityBase08Barrel;
 import gregapi.tileentity.tank.TileEntityBase08FluidContainer;
+import gregapi.util.UT;
 import gregtech.tileentity.energy.converters.MultiTileEntityBoilerTank;
 import gregtech.tileentity.energy.converters.MultiTileEntityEngineSteam;
 import gregtech.tileentity.energy.converters.MultiTileEntityTurbineSteam;
@@ -74,9 +78,13 @@ import gregtech.tileentity.tools.MultiTileEntityMold;
 import gregtech.tileentity.tools.MultiTileEntitySiftingTable;
 import gregtech.tileentity.tools.MultiTileEntitySmeltery;
 
-/** Server-side NBT serialization shared by the Waila compatibility layer. */
-public final class GT6WailaData {
+/** Shared GT6 HUD data. WDMla handles storage through its own extension providers. */
+public enum GT6HudData {
 
+    WAILA,
+    WDMLA;
+
+    public static final String FUEL_RATE = "gtquality.fuel_rate";
     public static final String PARAMS = "gtquality.parameters";
     public static final String TARGET = "gtquality.target";
     public static final String READY = "gtquality.ready";
@@ -99,16 +107,15 @@ public final class GT6WailaData {
     public static final String PART_FLUID_AUTO_OUTPUT_SIDES = "gtquality.part.fluid_auto_output_sides";
     public static final String PART_FLUID_AUTO_OUTPUT_DISABLED_SIDES = "gtquality.part.fluid_auto_output_disabled_sides";
     public static final String PART_ENERGY_AUTO_OUTPUT_SIDES = "gtquality.part.energy_auto_output_sides";
+    public static final int WAILA_ITEM_LIMIT = 3;
     public static final String FLUIDS = "gtquality.fluids";
     public static final String STORAGE = "gtquality.storage";
 
-    private GT6WailaData() {}
-
-    public static void appendServerData(TileEntity tile, World world, NBTTagCompound data) {
+    public void appendServerData(TileEntity tile, World world, NBTTagCompound data) {
         if (tile == null) return;
 
         if (hasDirectDetails(tile)) {
-            writeMachineData(tile, data, !(tile instanceof MultiTileEntityMultiBlockPart) && isFluidStorage(tile));
+            writeMachineData(tile, data);
             if (tile instanceof MultiTileEntityMultiBlockPart && data.hasKey("gt.target")) {
                 int x = data.getInteger("gt.target.x");
                 int y = data.getInteger("gt.target.y");
@@ -116,25 +123,32 @@ public final class GT6WailaData {
                 TileEntity target = world.getTileEntity(x, y, z);
                 if (target != null && !(target instanceof MultiTileEntityMultiBlockPart) && isSupported(target)) {
                     NBTTagCompound targetData = new NBTTagCompound();
-                    writeMachineData(target, targetData, isFluidStorage(target));
-                    if (isItemStorage(target)) writeItemStorage(target, targetData);
+                    writeMachineData(target, targetData);
+                    if (this == WAILA && isItemStorage(target)) writeItemStorage(target, targetData);
                     data.setTag(TARGET, targetData);
                 }
             }
-        } else if (isFluidStorage(tile)) {
+        } else if (this == WAILA && isFluidStorage(tile)) {
             writeFluidStorage(tile, data);
         }
 
-        if (isItemStorage(tile)) writeItemStorage(tile, data);
+        if (this == WAILA && isItemStorage(tile)) writeItemStorage(tile, data);
     }
 
-    private static void writeMachineData(TileEntity tile, NBTTagCompound data, boolean writeFluids) {
+    private void writeMachineData(TileEntity tile, NBTTagCompound data) {
         if (tile instanceof MultiTileEntityBasicMachine) {
             writeBasicMachineData((MultiTileEntityBasicMachine) tile, data);
         } else {
             writeLegacyHudData(tile, data);
         }
-        writeHudParameters(data);
+        if (tile instanceof MultiTileEntityBoilerTank || tile instanceof MultiTileEntityGeneratorSolid
+            || tile instanceof MultiTileEntityGeneratorFluidBed
+            || tile instanceof MultiTileEntityGeneratorLiquid
+            || tile instanceof MultiTileEntityEngineSteam
+            || tile instanceof MultiTileEntityTurbineSteam
+            || tile instanceof MultiTileEntityMotorLiquid) {
+            writeHudParameters(tile, data);
+        }
 
         if (tile instanceof MultiTileEntityBoilerTank) {
             data.setInteger("gt.boiler.pressure", ((MultiTileEntityBoilerTank) tile).getVisualData() & 31);
@@ -163,11 +177,12 @@ public final class GT6WailaData {
             writeRecipeOutputs((MultiTileEntityBasicMachine) tile, data);
         }
         writeMachineState(tile, data);
-        writeEnergyAverages(tile, data);
+        EnergyAverages.write(tile, data);
         if (tile instanceof MultiTileEntityMultiBlockPart) {
             writeMultiblockPartData((MultiTileEntityMultiBlockPart) tile, data);
+        } else if (this == WAILA && isFluidStorage(tile)) {
+            writeFluidStorage(tile, data);
         }
-        if (writeFluids && isFluidStorage(tile)) writeFluidStorage(tile, data);
         data.setBoolean(READY, true);
     }
 
@@ -194,7 +209,8 @@ public final class GT6WailaData {
         int fluidAutoOutputSides = 0;
         int fluidAutoOutputDisabledSides = 0;
 
-        if (target instanceof IMultiBlockInventory) {
+        int itemMask = MultiTileEntityMultiBlockPart.NO_ITEM_IN | MultiTileEntityMultiBlockPart.NO_ITEM_OUT;
+        if ((mode & itemMask) != itemMask && target instanceof IMultiBlockInventory) {
             IMultiBlockInventory inventory = (IMultiBlockInventory) target;
             for (byte side = 0; side < 6; side++) {
                 int[] slots = inventory.getAccessibleSlotsFromSide(part, side);
@@ -202,6 +218,7 @@ public final class GT6WailaData {
                 boolean input = false;
                 boolean output = false;
                 for (int slot : slots) {
+                    if (input && output) break;
                     if (machine != null) {
                         int firstOutputSlot = machine.mRecipes.mInputItemsCount;
                         int afterOutputSlots = firstOutputSlot + machine.mRecipes.mOutputItemsCount;
@@ -226,7 +243,8 @@ public final class GT6WailaData {
             }
         }
 
-        if (target instanceof IMultiBlockFluidHandler) {
+        int fluidMask = MultiTileEntityMultiBlockPart.NO_FLUID_IN | MultiTileEntityMultiBlockPart.NO_FLUID_OUT;
+        if ((mode & fluidMask) != fluidMask && target instanceof IMultiBlockFluidHandler) {
             IMultiBlockFluidHandler fluids = (IMultiBlockFluidHandler) target;
             for (byte side = 0; side < 6; side++) {
                 boolean input = false;
@@ -341,16 +359,17 @@ public final class GT6WailaData {
         IMultiBlockEnergy energy = (IMultiBlockEnergy) target;
         int inputForbidden = MultiTileEntityMultiBlockPart.NO_ENERGY_IN;
         int outputForbidden = MultiTileEntityMultiBlockPart.NO_ENERGY_OUT;
+        if ((mode & inputForbidden) != 0 && (mode & outputForbidden) != 0) return 0;
         int outputSides = 0;
         for (byte side = 0; side < 6; side++) {
             NBTTagList inputs = new NBTTagList();
             NBTTagList outputs = new NBTTagList();
+            boolean fusionOutputPort = !(targetTile instanceof MultiTileEntityFusionReactor)
+                || isFusionEnergyOutputPort(part, targetTile, facing, side);
             for (TagData type : energy.getEnergyTypes(part, side)) {
                 if ((mode & inputForbidden) == 0 && energy.isEnergyAcceptingFrom(part, type, side, true)) {
                     inputs.appendTag(new NBTTagString(type.getTranslatableNameShort()));
                 }
-                boolean fusionOutputPort = !(targetTile instanceof MultiTileEntityFusionReactor)
-                    || isFusionEnergyOutputPort(part, targetTile, facing, side);
                 if ((mode & outputForbidden) == 0 && fusionOutputPort
                     && energy.isEnergyEmittingTo(part, type, side, true)) {
                     outputs.appendTag(new NBTTagString(type.getTranslatableNameShort()));
@@ -417,11 +436,11 @@ public final class GT6WailaData {
             || target instanceof MultiTileEntityCryoDistillationTower;
     }
 
-    private static boolean hasSide(int sideMask, int side) {
+    public static boolean hasSide(int sideMask, int side) {
         return side >= 0 && (sideMask & (1 << side)) != 0;
     }
 
-    private static void writeBasicMachineData(MultiTileEntityBasicMachine machine, NBTTagCompound data) {
+    private void writeBasicMachineData(MultiTileEntityBasicMachine machine, NBTTagCompound data) {
         data.setLong("gt.progress", machine.mProgress);
         data.setLong("gt.maxprogress", machine.mMaxProgress);
         if (machine instanceof RecipeTiming.Access) {
@@ -429,17 +448,12 @@ public final class GT6WailaData {
             boolean running = machine.mRunning && !machine.mStopped
                 && !(machine.mSpecialIsStartEnergy && machine.mChargeRequirement > 0)
                 && (machine.mMaxProgress <= 0 || machine.mProgress < machine.mMaxProgress);
-            long power = timing.getPower(
-                machine.getWorldObj()
-                    .getTotalWorldTime(),
-                running);
+            long now = machine.getWorldObj()
+                .getTotalWorldTime();
+            long power = timing.getPower(now, running);
             long work = machine.mMaxProgress > 0 ? machine.mMaxProgress : timing.getWork();
             data.setLong("gtquality.recipe.power", power);
-            data.setLong(
-                "gtquality.recipe.input_power",
-                timing.getInputPower(
-                    machine.getWorldObj()
-                        .getTotalWorldTime()));
+            data.setLong("gtquality.recipe.input_power", timing.getInputPower(now));
             data.setLong("gtquality.recipe.work", work);
             if (timing.getBatchSize() > 0 && timing.getDuration() > 0) {
                 data.setDouble("gtquality.recipe.rate", timing.rate(power, work));
@@ -449,17 +463,15 @@ public final class GT6WailaData {
                 }
             }
         }
-        if (machine instanceof IMultiTileEntity) {
-            data.setInteger("gt.mte.id", ((IMultiTileEntity) machine).getMultiTileEntityID());
-        }
+        // Waila serializes the grouped inventory separately in writeItemStorage.
+        if (this == WAILA) return;
 
         NBTTagList inventory = new NBTTagList();
         IInventory machineInventory = (IInventory) machine;
         for (int slot = 0; slot < machineInventory.getSizeInventory(); slot++) {
             ItemStack stack = machineInventory.getStackInSlot(slot);
             if (stack == null || stack.stackSize <= 0 || IL.Display_Fluid.equal(stack, true, true)) continue;
-            NBTTagCompound itemData = new NBTTagCompound();
-            stack.writeToNBT(itemData);
+            NBTTagCompound itemData = HudItems.write(stack);
             itemData.setInteger("s", slot);
             inventory.appendTag(itemData);
         }
@@ -467,6 +479,21 @@ public final class GT6WailaData {
     }
 
     private static void writeLegacyHudData(TileEntity tile, NBTTagCompound data) {
+        if (tile instanceof MultiTileEntityMultiBlockPart || tile instanceof MultiTileEntityAxle
+            || tile instanceof MultiTileEntityWireElectric
+            || EnergyAverages.type(tile) != null) {
+            data.setInteger("gt.mte.id", ((IMultiTileEntity) tile).getMultiTileEntityID());
+            if (tile instanceof MultiTileEntityMultiBlockPart) {
+                ChunkCoordinates pos = ((MultiTileEntityMultiBlockPart) tile).mTargetPos;
+                if (pos != null) {
+                    data.setBoolean("gt.target", true);
+                    data.setInteger("gt.target.x", pos.posX);
+                    data.setInteger("gt.target.y", pos.posY);
+                    data.setInteger("gt.target.z", pos.posZ);
+                }
+            }
+            return;
+        }
         NBTTagCompound serialized = new NBTTagCompound();
         tile.writeToNBT(serialized);
         copyHudTags(tile, serialized, data);
@@ -491,8 +518,6 @@ public final class GT6WailaData {
         } else if (tile instanceof TileEntityBase08FluidContainer || tile instanceof TileEntityBase08Barrel
             || tile instanceof MultiTileEntityTank) {
                 copyTags(source, target, "gt.tank");
-            } else if (tile instanceof MultiTileEntityMultiBlockPart) {
-                copyTags(source, target, "gt.target", "gt.target.x", "gt.target.y", "gt.target.z");
             } else if (tile instanceof MultiTileEntityAnvil) {
                 copyTags(source, target, "gt.durability", "gt.facing");
             } else if (tile instanceof MultiTileEntityEngineSteam) {
@@ -536,7 +561,7 @@ public final class GT6WailaData {
         }
     }
 
-    private static void writeHudParameters(NBTTagCompound data) {
+    private static void writeHudParameters(TileEntity tile, NBTTagCompound data) {
         int mteId = data.getInteger("gt.mte.id");
         if (mteId <= 0) return;
         try {
@@ -554,9 +579,52 @@ public final class GT6WailaData {
                 "gt.output",
                 "gt.input");
             data.setTag(PARAMS, parameters);
+            if (tile instanceof MultiTileEntityGeneratorLiquid && data.hasKey("gt.active")
+                || tile instanceof MultiTileEntityMotorLiquid && data.hasKey("gt.energy")) {
+                data.setDouble(FUEL_RATE, fuelRate(tile, data, container.mParameters));
+            }
         } catch (RuntimeException ignored) {
             // Keep the live HUD fields useful if a registry entry is unavailable.
         }
+    }
+
+    private static double fuelRate(TileEntity tile, NBTTagCompound data, NBTTagCompound parameters) {
+        boolean motor = tile instanceof MultiTileEntityMotorLiquid;
+        FluidStack fuel = FluidStack.loadFluidStackFromNBT(data.getCompoundTag(motor ? "gt.tank.0" : "gt.tank"));
+        if (fuel == null) return 0;
+        Recipe.RecipeMap map = parameters.hasKey(CS.NBT_FUELMAP)
+            ? Recipe.RecipeMap.RECIPE_MAPS.get(parameters.getString(CS.NBT_FUELMAP))
+            : motor ? FM.Engine : FM.Burn;
+        if (map == null) return 0;
+        Collection<Recipe> recipes = map.mRecipeFluidMap.get(
+            fuel.getFluid()
+                .getName());
+        if (recipes == null) return 0;
+        long efficiency = parameters.hasKey(CS.NBT_EFFICIENCY) ? parameters.getLong(CS.NBT_EFFICIENCY) : 10000;
+        long output = Math.max(1, parameters.getLong("gt.output"));
+        for (Recipe recipe : recipes) {
+            if (recipe.mFluidInputs == null) continue;
+            for (FluidStack input : recipe.mFluidInputs) {
+                if (input == null || input.amount <= 0 || !input.isFluidEqual(fuel)) continue;
+                return litersPerTick(output, input.amount, recipe.getAbsoluteTotalPower(), efficiency);
+            }
+        }
+        return 0;
+    }
+
+    static double litersPerTick(long output, int liters, long recipeEnergy, long efficiency) {
+        long energy = UT.Code.units(recipeEnergy, 10000, efficiency, false);
+        return energy <= 0 ? 0 : output * (double) liters / energy;
+    }
+
+    public static String stateKey(NBTTagCompound data, boolean basicMachine) {
+        if (!data.getBoolean(STATE_ON) || !data.getBoolean(STATE_PASSIVE)) return "state.stopped";
+        boolean running = data.getBoolean(STATE_ACTIVE);
+        if (!basicMachine) return running ? "state.running" : "state.idle";
+        boolean active = data.getBoolean(RECIPE_ACTIVE);
+        long max = data.getLong("gt.maxprogress");
+        if (running && ((active && max > 0) || data.getBoolean(RECIPE_COMPLETED))) return "state.running";
+        return !active && max <= 0 ? "state.idle" : "state.stopped";
     }
 
     private static void writeMachineState(TileEntity tile, NBTTagCompound data) {
@@ -592,8 +660,7 @@ public final class GT6WailaData {
         if (itemStacks != null) {
             for (ItemStack stack : itemStacks) {
                 if (stack == null || stack.stackSize <= 0) continue;
-                NBTTagCompound itemData = new NBTTagCompound();
-                stack.writeToNBT(itemData);
+                NBTTagCompound itemData = HudItems.write(stack);
                 itemOutputs.appendTag(itemData);
             }
         }
@@ -610,20 +677,6 @@ public final class GT6WailaData {
             }
         }
         data.setTag(RECIPE_FLUID_OUTPUTS, fluidOutputs);
-    }
-
-    private static void writeEnergyAverages(TileEntity tile, NBTTagCompound data) {
-        TagData type = EnergyAverages.type(tile);
-        boolean wire = tile instanceof MultiTileEntityWireElectric;
-        if (!(tile instanceof EnergyWindow.Access) || (!wire && type == null)) return;
-        EnergyWindow window = ((EnergyWindow.Access) tile).gtquality$getEnergyWindow();
-        long now = tile.getWorldObj()
-            .getTotalWorldTime();
-        data.setDouble("gtquality.energy.output", window.output(now));
-        if (!wire) {
-            data.setDouble("gtquality.energy.generated", window.generated(now));
-            data.setString("gtquality.energy.unit", type.getLocalisedNameShort());
-        }
     }
 
     private static boolean isSupported(TileEntity tile) {
@@ -655,7 +708,7 @@ public final class GT6WailaData {
             || EnergyAverages.type(tile) != null;
     }
 
-    private static boolean hasDirectDetails(TileEntity tile) {
+    public static boolean hasDirectDetails(TileEntity tile) {
         return isSupported(tile) && !(tile instanceof TileEntityBase08FluidContainer)
             && !(tile instanceof TileEntityBase08Barrel)
             && !(tile instanceof MultiTileEntityTank)
@@ -739,15 +792,13 @@ public final class GT6WailaData {
             .size() > 0) data.setTag(STORAGE, storage);
     }
 
-    private static void writeItemGroup(NBTTagCompound storage, int group, List<ItemStack> items) {
+    static void writeItemGroup(NBTTagCompound storage, int group, List<ItemStack> items) {
         if (items.isEmpty()) return;
         NBTTagList list = new NBTTagList();
-        for (ItemStack stack : items) {
-            NBTTagCompound itemData = new NBTTagCompound();
-            stack.writeToNBT(itemData);
-            list.appendTag(itemData);
-        }
+        int visible = Math.min(items.size(), WAILA_ITEM_LIMIT);
+        for (int i = 0; i < visible; i++) list.appendTag(HudItems.write(items.get(i)));
         storage.setTag(Integer.toString(group), list);
+        if (items.size() > visible) storage.setInteger(group + ".more", items.size() - visible);
     }
 
     private static List<ItemStack> collect(IInventory inventory, int from, int to) {
@@ -755,19 +806,7 @@ public final class GT6WailaData {
         for (int slot = from; slot < to; slot++) {
             ItemStack stack = inventory.getStackInSlot(slot);
             if (stack == null || stack.stackSize <= 0 || IL.Display_Fluid.equal(stack, true, true)) continue;
-            ItemStack normalized = stack.copy();
-            normalized.stackSize = 1;
-            ItemStack existing = null;
-            for (ItemStack item : items) {
-                ItemStack comparable = item.copy();
-                comparable.stackSize = 1;
-                if (ItemStack.areItemStacksEqual(comparable, normalized)) {
-                    existing = item;
-                    break;
-                }
-            }
-            if (existing != null) existing.stackSize += stack.stackSize;
-            else items.add(stack.copy());
+            HudItems.merge(items, stack);
         }
         return items;
     }
