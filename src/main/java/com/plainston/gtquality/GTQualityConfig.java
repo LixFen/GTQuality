@@ -27,6 +27,7 @@ public final class GTQualityConfig {
     public static boolean neiFluidVariants;
     public static boolean neiOreDictVariants;
     public static boolean fixAngelicaUnicodeFont;
+    public static boolean fixGt6HardcodedStrings;
     public static float scaffoldClimbUpSpeed;
     public static float scaffoldClimbDownSpeed;
 
@@ -138,6 +139,11 @@ public final class GTQualityConfig {
             "client",
             false,
             "Render the vanilla non-Unicode font correctly when Angelica's font renderer is enabled.");
+        fixGt6HardcodedStrings = config.getBoolean(
+            "fixGt6HardcodedStrings",
+            "client",
+            true,
+            "Localize GT6's hard-coded English tooltips and UI strings through GTQuality's language files.");
         scaffoldClimbUpSpeed = config.getFloat(
             "scaffoldClimbUpSpeed",
             "general",

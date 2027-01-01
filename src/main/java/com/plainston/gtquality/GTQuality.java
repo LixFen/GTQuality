@@ -9,6 +9,7 @@ import com.plainston.gtquality.collision.SmallCoverHitbox;
 import com.plainston.gtquality.fluid.CreativeTank;
 import com.plainston.gtquality.fluid.CreativeTankPackets;
 import com.plainston.gtquality.fluid.GuiFluidInteraction;
+import com.plainston.gtquality.i18n.GT6TooltipLocalizer;
 import com.plainston.gtquality.integration.ae2.AE2Integration;
 import com.plainston.gtquality.integration.angelica.AngelicaFontFix;
 import com.plainston.gtquality.integration.modularui.ModularToolPackets;
@@ -119,6 +120,10 @@ public class GTQuality {
         if (event.getSide()
             .isClient() && GTQualityConfig.gtmToolBars
             && !Loader.isModLoaded("duradisplay")) ToolBarRenderer.install();
+        if (event.getSide()
+            .isClient() && GTQualityConfig.fixGt6HardcodedStrings) {
+            MinecraftForge.EVENT_BUS.register(new GT6TooltipLocalizer());
+        }
         if (event.getSide()
             .isClient() && GTQualityConfig.modularMachineUi
             && ModularUiAvailability.isAvailable()) {

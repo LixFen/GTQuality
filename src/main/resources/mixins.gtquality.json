@@ -24,12 +24,15 @@
     "tools.SapBagHopperExportMixin",
     "tools.ScaffoldCollisionMixin",
     "tools.UniversalHazmatMixin",
-    "multiblocks.CrucibleTopTextureMixin"
+    "multiblocks.CrucibleTopTextureMixin",
+    "fluid.FluidTankGTMixin"
   ],
   "client": [
     "client.BatteryBarMixin",
     "client.SensorWireBendMixin",
     "client.MultiblockPreviewCaptureMixin",
-    "client.AngelicaUnicodeFontMixin"
+    "client.AngelicaUnicodeFontMixin",
+    "client.NeiRecipeMapTooltipMixin",
+    "client.NeiRecipeRectHandlerMixin"
   ]
 }
