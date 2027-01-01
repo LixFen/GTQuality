@@ -81,6 +81,10 @@ final class GtSideRoles {
         return roles;
     }
 
+    static boolean hasAutomation(int flags) {
+        return (flags & (ITEM_AUTO_IN | ITEM_AUTO_OUT | FLUID_AUTO_IN | FLUID_AUTO_OUT)) != 0;
+    }
+
     static int validSidesMask(MultiTileEntityBasicMachine machine) {
         if (machine == null) return 0;
         boolean[] valid = machine.getValidSides();

@@ -3,7 +3,6 @@ package com.plainston.gtquality.integration.modularui;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
@@ -12,7 +11,6 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StatCollector;
-import net.minecraftforge.fluids.FluidStack;
 
 import com.cleanroommc.modularui.api.IMuiScreen;
 import com.cleanroommc.modularui.api.drawable.IKey;
@@ -20,16 +18,15 @@ import com.cleanroommc.modularui.core.mixins.early.minecraft.GuiContainerAccesso
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.ModularScreen;
 import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.value.StringValue;
 import com.cleanroommc.modularui.widget.ParentWidget;
-import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
-import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
 import com.plainston.gtquality.GTQuality;
 import com.plainston.gtquality.fluid.CreativeTank;
 import com.plainston.gtquality.fluid.CreativeTankContainer;
-import com.plainston.gtquality.fluid.CreativeTankPackets;
+import com.plainston.gtquality.fluid.GuiFluidInteractionClient;
+import com.plainston.gtquality.integration.bogosorter.BogoSorterBridge;
 
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.relauncher.Side;
@@ -50,7 +47,7 @@ import gregtech.tileentity.tools.MultiTileEntityBumbliaryAdvanced;
 
 /** Replaces a GT6 container screen with a ModularUI2 panel while keeping GT6's container and slot logic. */
 @SideOnly(Side.CLIENT)
-public final class ModularGtScreen extends ContainerClient implements IMuiScreen {
+public class ModularGtScreen extends ContainerClient implements IMuiScreen {
 
     private static final String SCREEN_NAME = "gt6_container";
     private static final int TOOL_COLUMN_X = -21;
@@ -60,7 +57,6 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
 
     private final ModularScreen ui;
     private final Facade facade = new Facade();
-    private final GtPanelWidget panelWidget;
     private final ResourceLocation texture;
     private final GtMachineProgress.FrameSupplier progressSupplier;
     private final MultiTileEntityBasicMachine basicMachine;
@@ -75,9 +71,18 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
     private boolean sidePopupOpen;
     private int popupX;
     private int popupY;
+    private boolean consumedShiftClick;
     private boolean constructed;
 
-    public ModularGtScreen(ContainerClient original) {
+    // NEI keys overlay handlers by the exact GUI class.
+    public static final class CraftingTable extends ModularGtScreen {
+
+        CraftingTable(ContainerClient original) {
+            super(original);
+        }
+    }
+
+    ModularGtScreen(ContainerClient original) {
         super(original.mContainer, "gregtech:textures/gui/void.png");
         mBackground = original.mBackground;
         mNEI = original.mNEI;
@@ -126,9 +131,7 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
                         machineLayout.playerX(slot.getSlotIndex()),
                         machineLayout.playerY(slot.getSlotIndex()))
                     : machineLayout.position(slot.getSlotIndex());
-                slot.xDisplayPosition = position.x() + 1;
-                slot.yDisplayPosition = position.y() + 1;
-                views.add(new GtPanelWidget.SlotView(slot, position.x(), position.y(), 0, 0, false));
+                views.add(GtPanelWidget.SlotView.fromOriginal(slot, position.x(), position.y(), texture));
             }
             title = container.mTileEntity.hasCustomInventoryNameGUI() ? container.mTileEntity.getInventoryNameGUI()
                 : LH.get(recipes.mNameInternal);
@@ -152,9 +155,7 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
                     int index = player ? slot.getSlotIndex() : storageIndex++;
                     int x = player ? layout.playerX(index) : layout.storageX(index);
                     int y = player ? layout.playerY(index) : layout.storageY(index);
-                    slot.xDisplayPosition = x + 1;
-                    slot.yDisplayPosition = y + 1;
-                    views.add(new GtPanelWidget.SlotView(slot, x, y, 0, 0, false));
+                    views.add(GtPanelWidget.SlotView.fromOriginal(slot, x, y, texture));
                 }
                 title = container.mTileEntity.getInventoryNameGUI();
             } else {
@@ -168,16 +169,7 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
                 for (int i = 0; i < slotCount; i++) {
                     Slot slot = (Slot) container.inventorySlots.get(i);
                     GtFixedInventoryLayout.Position position = layout.position(i);
-                    slot.xDisplayPosition = position.x() + 1;
-                    slot.yDisplayPosition = position.y() + 1;
-                    views.add(
-                        new GtPanelWidget.SlotView(
-                            slot,
-                            position.x(),
-                            position.y(),
-                            originalX[i] - 1,
-                            originalY[i] - 1,
-                            !(slot.inventory instanceof InventoryPlayer)));
+                    views.add(GtPanelWidget.SlotView.fromOriginal(slot, position.x(), position.y(), texture));
                 }
                 title = container.mTileEntity.getInventoryNameGUI();
                 if (container instanceof CreativeTankContainer) {
@@ -202,16 +194,16 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
                 ((ContainerCommonBasicMachine) container).mProgressBar,
                 progressMachine.mRecipes.mProgressBarDirection,
                 Byte.toUnsignedInt(progressMachine.mRecipes.mProgressBarAmount));
-        panelWidget = new GtPanelWidget(this, views, progressSupplier, machineLayout);
         ModularPanel panel = new ModularPanel(SCREEN_NAME).size(width, height)
             .background(Gt5uTextures.BACKGROUND);
         panel.child(
-            panelWidget.pos(0, 0)
+            new GtPanelWidget(this, views, progressSupplier, machineLayout).pos(0, 0)
                 .size(width, height));
+        for (GtPanelWidget.SlotView view : views) panel.child(new GtSlotWidget(view));
         if (title != null && !title.isEmpty()) panel.child(createTitleTab(title, width));
         if (container instanceof CreativeTankContainer creativeContainer
             && creativeContainer.mTileEntity instanceof CreativeTank tank) {
-            addCreativeTankWidgets(panel, creativeContainer, tank);
+            GtCreativeTankPanel.addWidgets(panel, creativeContainer, tank);
         }
         if (toolTile != null) addToolWidgets(panel, width, height);
         ui = new ModularScreen("gtquality", panel);
@@ -220,18 +212,18 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
             .enable();
         ui.getContext()
             .setSettings(settings);
-        ui.construct(this);
-        constructed = true;
+        GtSlotWidget.constructWithSlotPositions(views, originalX, originalY, () -> {
+            BogoSorterBridge.addSortButtons(this, panel, container);
+            ui.construct(this);
+            constructed = true;
+        });
     }
 
     private static Flow createTitleTab(String title, int panelWidth) {
         Minecraft mc = Minecraft.getMinecraft();
         int borderRadius = 5;
         int maxWidth = Math.max(1, panelWidth - borderRadius * 2);
-        int titleWidth = mc.fontRenderer.getStringWidth(title);
-        int textWidth = Math.min(maxWidth, titleWidth);
-        int rows = Math.max(1, (int) Math.ceil((double) titleWidth / maxWidth));
-        int textHeight = mc.fontRenderer.FONT_HEIGHT * rows;
+        int textWidth = Math.min(maxWidth, mc.fontRenderer.getStringWidth(title));
         Flow tab = Flow.row()
             .coverChildren()
             .bottomRel(1)
@@ -241,90 +233,11 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
         tab.child(
             IKey.str(title)
                 .asWidget()
-                .size(textWidth, textHeight)
+                .width(textWidth)
+                .maxWidth(maxWidth)
                 .color(0x404040)
                 .shadow(false));
         return tab;
-    }
-
-    private void addCreativeTankWidgets(ModularPanel panel, CreativeTankContainer container, CreativeTank tank) {
-        panel.child(
-            new GtCreativeTankFluidWidget(container).pos(7, 19)
-                .size(18, 18));
-        panel.child(IKey.dynamic(() -> {
-            FluidStack fluid = container.fluid;
-            String name = fluid == null ? StatCollector.translateToLocal("gtquality.creative_tank.empty")
-                : fluid.getLocalizedName();
-            return Minecraft.getMinecraft().fontRenderer.trimStringToWidth(name, 114);
-        })
-            .asWidget()
-            .pos(29, 25)
-            .size(114, 10)
-            .color(0x404040)
-            .shadow(false));
-
-        ButtonWidget<?> clear = new ButtonWidget<>().overlay(IKey.str("X"))
-            .onMousePressed(button -> {
-                if (button == 0 || button == 1) {
-                    sendCreativeTank(container, 3, 0, null);
-                    return true;
-                }
-                return false;
-            });
-        panel.child(
-            clear.pos(147, 18)
-                .size(21, 20));
-
-        ButtonWidget<?> automatic = new ButtonWidget<>()
-            .overlay(
-                IKey.dynamic(
-                    () -> StatCollector.translateToLocal("gtquality.creative_tank.automatic") + ": "
-                        + StatCollector.translateToLocal(
-                            tank.autoOutput ? "gtquality.creative_tank.on" : "gtquality.creative_tank.off")))
-            .onMousePressed(button -> {
-                if (button == 0 || button == 1) {
-                    sendCreativeTank(container, 2, 0, null);
-                    return true;
-                }
-                return false;
-            });
-        panel.child(
-            automatic.pos(8, 42)
-                .size(160, 20));
-
-        TextFieldWidget rate = new TextFieldWidget().pos(8, 65)
-            .size(88, 16)
-            .setMaxLength(10)
-            .setPattern(Pattern.compile("[0-9]*"))
-            .acceptsExpressions(false)
-            .value(new StringValue.Dynamic(() -> Integer.toString(tank.outputRate), value -> {}));
-
-        ButtonWidget<?> apply = new ButtonWidget<>()
-            .overlay(IKey.str(StatCollector.translateToLocal("gtquality.creative_tank.apply")))
-            .onMousePressed(button -> {
-                if (button != 0 && button != 1) return false;
-                try {
-                    int value = Integer.parseInt(rate.getText());
-                    if (value >= 0) {
-                        sendCreativeTank(container, 1, value, null);
-                        ui.getContext()
-                            .removeFocus();
-                    }
-                } catch (NumberFormatException ignored) {
-                    rate.setText(Integer.toString(tank.outputRate));
-                    ui.getContext()
-                        .removeFocus();
-                }
-                return true;
-            });
-        panel.child(rate);
-        panel.child(
-            apply.pos(102, 63)
-                .size(66, 20));
-    }
-
-    private static void sendCreativeTank(CreativeTankContainer container, int action, int value, FluidStack fluid) {
-        GTQuality.NETWORK.sendToServer(new CreativeTankPackets.Configure(container.windowId, action, value, fluid));
     }
 
     private void addToolWidgets(ModularPanel panel, int panelWidth, int panelHeight) {
@@ -558,6 +471,7 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
         if ("facing".equals(pendingAction.id()) && validSidesMask != 0 && (validSidesMask & (1 << worldSide)) == 0) {
             return true;
         }
+        if ("automation".equals(pendingAction.id())) return !sideMatchesAction(relativeSide);
         return "bumbliary_scoop".equals(pendingAction.id()) && !CS.SIDES_TOP[worldSide];
     }
 
@@ -572,24 +486,14 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
         if ("crafting_inputs".equals(id) || "crafting_filter".equals(id)) return true;
         if ("bumbliary_scoop".equals(id)) return CS.SIDES_TOP[worldSide];
         if (sideRoles == null || worldSide >= sideRoles.length) return false;
-        int flags = sideRoles[worldSide];
-        if ("auto_inputs".equals(id)) {
-            return (flags & (GtSideRoles.ITEM_AUTO_IN | GtSideRoles.FLUID_AUTO_IN)) != 0;
-        }
-        if ("auto_outputs".equals(id)) {
-            return (flags & (GtSideRoles.ITEM_AUTO_OUT | GtSideRoles.FLUID_AUTO_OUT)) != 0;
-        }
-        return false;
+        return "automation".equals(id) && GtSideRoles.hasAutomation(sideRoles[worldSide]);
     }
 
     String sideActionHint(int relativeSide) {
-        if (pendingAction == null) return null;
-        if (isSideBlocked(relativeSide)) return StatCollector.translateToLocal("gtquality.tool.side.unavailable");
-        if (("auto_inputs".equals(pendingAction.id()) || "auto_outputs".equals(pendingAction.id()))
-            && !sideMatchesAction(relativeSide)) {
-            return StatCollector.translateToLocal("gtquality.tool.side.no_auto");
-        }
-        return null;
+        if (pendingAction == null || !isSideBlocked(relativeSide)) return null;
+        return StatCollector.translateToLocal(
+            "automation".equals(pendingAction.id()) ? "gtquality.tool.side.no_auto"
+                : "gtquality.tool.side.unavailable");
     }
 
     void showToolResult(int window, List<String> lines) {
@@ -612,11 +516,14 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
 
     @Override
     public GuiScreen getGuiScreen() {
+        // construct() casts GuiContainer.inventorySlots to ModularContainer. Expose the real
+        // GT6 screen only after construct() returns so vanilla input still reaches it.
         return constructed ? this : facade;
     }
 
     @Override
     public boolean isGuiContainer() {
+        // GT6 owns ContainerCommon. Keep ModularUI client-only and avoid ui.getContainer()/getSyncManager().
         return false;
     }
 
@@ -634,9 +541,27 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
         facade.setSize(width, height);
     }
 
+    // MUI 2.4.9 updates button state on input, but normally picks widgets at 60 Hz using render coordinates.
+    @SuppressWarnings("deprecation")
+    void refreshMouseTarget(int eventX, int eventY, int button) {
+        GuiContainerAccessor gui = (GuiContainerAccessor) this;
+        boolean drag = button == -1;
+        if (drag && !gui.getDragSplitting() && gui.getClickedSlot() == null) return;
+        ModularGuiContext context = ui.getContext();
+        if (context.hasDraggable()) return;
+        int x = eventX * width / mc.displayWidth;
+        int y = height - eventY * height / mc.displayHeight - 1;
+        context.updateState(x, y, context.getPartialTicks());
+        // Avoid a full panel hit test on every high-polling-rate mouse move within the same slot.
+        if (drag && context.getTopHovered() instanceof GtSlotWidget widget
+            && widget.containsPointer(x - guiLeft, y - guiTop)) return;
+        // MUI leaves the previous vanilla slot set when no widget is under the pointer.
+        setHoveredSlot(null);
+        ui.onFrameUpdate();
+    }
+
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) {
-        updateHoveredSlot(mouseX, mouseY);
         if (sidePopupOpen) {
             int localX = mouseX - guiLeft, localY = mouseY - guiTop;
             boolean inPopup = localX >= popupX && localX < popupX + SIDE_POPUP_SIZE
@@ -644,35 +569,18 @@ public final class ModularGtScreen extends ContainerClient implements IMuiScreen
                 && localY < popupY + SIDE_POPUP_SIZE;
             if (!inPopup) closeSidePopup();
         }
-        if ((button == 0 || button == 1) && panelWidget.isOverProgress(mouseX - guiLeft, mouseY - guiTop)
-            && openRecipes(button)) {
-            return;
-        }
-        super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
-    protected void mouseClickMove(int mouseX, int mouseY, int button, long timeSinceLastClick) {
-        updateHoveredSlot(mouseX, mouseY);
-        super.mouseClickMove(mouseX, mouseY, button, timeSinceLastClick);
+        consumedShiftClick = basicMachine != null
+            && GuiFluidInteractionClient.shiftClick(inventorySlots, mouseX - guiLeft, mouseY - guiTop, button);
+        if (!consumedShiftClick) super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     protected void mouseMovedOrUp(int mouseX, int mouseY, int state) {
-        updateHoveredSlot(mouseX, mouseY);
-        super.mouseMovedOrUp(mouseX, mouseY, state);
-    }
-
-    @Override
-    protected void keyTyped(char typedChar, int keyCode) {
-        if (panelWidget != null) {
-            ((GuiContainerAccessor) (Object) this).setHoveredSlot(panelWidget.hoveredSlot());
+        if (consumedShiftClick && (state == 0 || state == 1)) {
+            consumedShiftClick = false;
+            return;
         }
-        super.keyTyped(typedChar, keyCode);
-    }
-
-    private void updateHoveredSlot(int mouseX, int mouseY) {
-        ((GuiContainerAccessor) (Object) this).setHoveredSlot(panelWidget.slotAt(mouseX - guiLeft, mouseY - guiTop));
+        super.mouseMovedOrUp(mouseX, mouseY, state);
     }
 
     boolean openRecipes(int button) {

@@ -12,7 +12,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
 
 import com.plainston.gtquality.GTQuality;
-import com.plainston.gtquality.GTQualityConfig;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -76,7 +75,6 @@ public final class ModularToolPackets {
 
         @Override
         public IMessage onMessage(final Invoke message, MessageContext context) {
-            if (!GTQualityConfig.modularMachineUi) return null;
             final EntityPlayerMP player = context.getServerHandler().playerEntity;
             SERVER_TASKS.add(() -> invoke(player, message));
             return null;
@@ -89,7 +87,7 @@ public final class ModularToolPackets {
         if (container.windowId != message.window || !container.canInteractWith(player)) return;
         if (!(container.mTileEntity instanceof TileEntityBase06Covers tile)) return;
         if (!tile.allowInteraction(player)) return;
-        if (!GtGuiToolActions.allows(tile, message.tool, message.side, null)) return;
+        if (!GtGuiToolActions.allows(tile, message.tool, message.side)) return;
 
         ItemStack stack = GtToolSupport.findUsable(player, message.tool);
         if (stack == null) {
@@ -167,7 +165,6 @@ public final class ModularToolPackets {
 
         @Override
         public IMessage onMessage(final RequestSideInfo message, MessageContext context) {
-            if (!GTQualityConfig.modularMachineUi) return null;
             final EntityPlayerMP player = context.getServerHandler().playerEntity;
             SERVER_TASKS.add(() -> sendSideInfo(player, message.window));
             return null;

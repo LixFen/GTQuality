@@ -1,13 +1,16 @@
 package com.plainston.gtquality.integration.modularui;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.entity.RenderItem;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StatCollector;
 
 import org.jetbrains.annotations.NotNull;
@@ -17,31 +20,49 @@ import com.cleanroommc.modularui.core.mixins.early.minecraft.GuiContainerAccesso
 import com.cleanroommc.modularui.core.mixins.early.minecraft.GuiScreenAccessor;
 import com.cleanroommc.modularui.drawable.GuiDraw;
 import com.cleanroommc.modularui.drawable.UITexture;
-import com.cleanroommc.modularui.screen.ClientScreenHandler;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.utils.Platform;
 import com.cleanroommc.modularui.widget.Widget;
 import com.github.bsideup.jabel.Desugar;
+import com.plainston.gtquality.integration.bogosorter.BogoSorterBridge;
 
+import codechicken.nei.guihook.GuiContainerManager;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import gregapi.gui.Slot_Base;
 import gregapi.gui.Slot_Render;
 
-/** Draws and positions the GT6 slots inside a ModularUI2 panel while GT6's container handles the interactions. */
+/** Draws the original GT6 slot artwork and progress arrow on the GT5u panel. */
 @SideOnly(Side.CLIENT)
 final class GtPanelWidget extends Widget<GtPanelWidget> implements Interactable {
 
     @Desugar
-    record SlotView(Slot slot, int borderX, int borderY, int textureX, int textureY, boolean textured) {}
+    record SlotView(Slot slot, int borderX, int borderY, int textureX, int textureY, boolean textured) {
 
+        static SlotView fromOriginal(Slot slot, int x, int y, ResourceLocation texture) {
+            // Capture UVs before the layout moves the slot. GT6 stores item positions one pixel inside the frame.
+            int u = slot.xDisplayPosition - 1;
+            int v = slot.yDisplayPosition - 1;
+            String path = texture.getResourcePath();
+            // Large chests and filters draw the lower half from a fixed strip regardless of visible rows.
+            boolean split = path.equals("textures/gui/chests/54.png")
+                || path.equals("textures/gui/machines/Filter.png");
+            if (split && slot.inventory instanceof InventoryPlayer) {
+                int index = slot.getSlotIndex();
+                v = 139 + (index < 9 ? 58 : (index / 9 - 1) * 18);
+            }
+            boolean textured = !path.equals("textures/gui/void.png") && u >= 0 && v >= 0 && u <= 238 && v <= 238;
+            return new SlotView(slot, x, y, u, v, textured);
+        }
+    }
+
+    private final boolean nei = Loader.isModLoaded("NotEnoughItems");
     private final ModularGtScreen screen;
     private final List<SlotView> views;
     private final GtMachineProgress.FrameSupplier progressSupplier;
     private final GtMachineLayout machineLayout;
-    private SlotView hovered;
 
     GtPanelWidget(ModularGtScreen screen, List<SlotView> views, GtMachineProgress.FrameSupplier progressSupplier,
         GtMachineLayout machineLayout) {
@@ -52,7 +73,7 @@ final class GtPanelWidget extends Widget<GtPanelWidget> implements Interactable 
         disableThemeBackground(true);
     }
 
-    boolean isOverProgress(int x, int y) {
+    private boolean isOverProgress(int x, int y) {
         if (progressSupplier == null || machineLayout == null) return false;
         return x >= GtMachineLayout.ARROW_X && x < GtMachineLayout.ARROW_X + GtMachineLayout.ARROW_WIDTH
             && y >= machineLayout.arrowY()
@@ -82,22 +103,6 @@ final class GtPanelWidget extends Widget<GtPanelWidget> implements Interactable 
             }
         }
         drawItems();
-
-        SlotView hoveredView = viewAt(context.getMouseX(), context.getMouseY());
-        hovered = hoveredView;
-        ((GuiContainerAccessor) (Object) screen).setHoveredSlot(hoveredView == null ? null : hoveredView.slot());
-        if (hoveredView != null) {
-            GuiDraw.drawRect(hoveredView.borderX() + 1, hoveredView.borderY() + 1, 16, 16, 0x60FFFFFF);
-        }
-    }
-
-    Slot slotAt(int x, int y) {
-        SlotView view = viewAt(x, y);
-        return view == null ? null : view.slot();
-    }
-
-    Slot hoveredSlot() {
-        return hovered == null ? null : hovered.slot();
     }
 
     @Override
@@ -108,52 +113,15 @@ final class GtPanelWidget extends Widget<GtPanelWidget> implements Interactable 
             && screen.openRecipes(mouseButton)) {
             return Result.SUCCESS;
         }
-        Slot slot = slotAt(mouseX, mouseY);
-        if (slot == null) return Result.IGNORE;
-        ClientScreenHandler.clickSlot(screen.getScreen(), slot);
-        return Result.SUCCESS;
-    }
-
-    @Override
-    public boolean onMouseRelease(int mouseButton) {
-        ClientScreenHandler.releaseSlot();
-        return true;
-    }
-
-    @Override
-    public void onMouseDrag(int mouseButton, long timeSinceClick) {
-        ClientScreenHandler.dragSlot(timeSinceClick);
-    }
-
-    private SlotView viewAt(int mouseX, int mouseY) {
-        for (SlotView view : views) {
-            if (mouseX >= view.borderX() + 1 && mouseX < view.borderX() + 17
-                && mouseY >= view.borderY() + 1
-                && mouseY < view.borderY() + 17) {
-                return view;
-            }
-        }
-        return null;
+        return Result.IGNORE;
     }
 
     @Override
     public void drawForeground(ModularGuiContext context) {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null || mc.thePlayer == null) return;
-        if (hovered != null) {
-            List<String> lines = tooltipLines(mc, hovered.slot());
-            if (!lines.isEmpty()) {
-                RichTooltip tooltip = new RichTooltip().parent(context.getScreenArea());
-                for (String line : lines) tooltip.add(line)
-                    .newLine();
-                context.queueForegroundRender(() -> tooltip.draw(context));
-            }
-        } else if (isOverProgress(context.getMouseX(), context.getMouseY())) {
-            RichTooltip tooltip = new RichTooltip().parent(context.getScreenArea());
-            tooltip.add(StatCollector.translateToLocal("gtquality.tool.nei_query"))
-                .newLine();
-            context.queueForegroundRender(() -> tooltip.draw(context));
-        }
+        if (context.getTopHovered() != this || !isOverProgress(context.getMouseX(), context.getMouseY())) return;
+        RichTooltip tooltip = new RichTooltip().parent(context.getScreenArea());
+        tooltip.add(StatCollector.translateToLocal("gtquality.tool.nei_query"));
+        context.queueForegroundRender(() -> tooltip.draw(context));
     }
 
     private void drawProgress() {
@@ -185,37 +153,73 @@ final class GtPanelWidget extends Widget<GtPanelWidget> implements Interactable 
     }
 
     private void drawItems() {
-        RenderItem renderItem = GuiScreenAccessor.getItemRender();
-        FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+        GuiContainerAccessor gui = (GuiContainerAccessor) screen;
+        ItemStack held = Minecraft.getMinecraft().thePlayer.inventory.getItemStack();
+        boolean bogoSorter = BogoSorterBridge.isAvailable();
         for (SlotView view : views) {
-            ItemStack stack = view.slot()
-                .getStack();
-            if (stack == null) continue;
-            drawItem(renderItem, font, stack, view.borderX() + 1, view.borderY() + 1);
+            Slot slot = view.slot();
+            if (bogoSorter) BogoSorterBridge.beginSlot(screen, slot);
+            try {
+                if (nei) drawNeiLayer(slot, false);
+                drawSlot(gui, slot, held);
+                if (nei) drawNeiLayer(slot, true);
+            } finally {
+                if (bogoSorter) BogoSorterBridge.endSlot(screen, slot);
+            }
         }
     }
 
-    private static void drawItem(RenderItem renderItem, FontRenderer font, ItemStack stack, int x, int y) {
-        Minecraft mc = Minecraft.getMinecraft();
-        Platform.setupDrawItem();
-        renderItem.zLevel = 100;
-        renderItem.renderItemAndEffectIntoGUI(font, mc.getTextureManager(), stack, x, y);
-        GuiDraw.afterRenderItemAndEffectIntoGUI(stack);
-        renderItem.renderItemOverlayIntoGUI(font, mc.getTextureManager(), stack, x, y, null);
-        renderItem.zLevel = 0;
-        Platform.endDrawItem();
+    private void drawNeiLayer(Slot slot, boolean overlay) {
+        GuiContainerManager manager = GuiContainerManager.getManager();
+        if (manager == null || manager.window != screen) return;
+        if (overlay) manager.renderSlotOverlay(slot);
+        else manager.renderSlotUnderlay(slot);
     }
 
-    private static List<String> tooltipLines(Minecraft mc, Slot slot) {
-        List<String> lines = new ArrayList<>();
+    private void drawSlot(GuiContainerAccessor gui, Slot slot, ItemStack held) {
         ItemStack stack = slot.getStack();
-        boolean advanced = mc.gameSettings.advancedItemTooltips;
-        if (stack != null) {
-            lines.addAll(stack.getTooltip(mc.thePlayer, advanced));
-        } else if (slot instanceof Slot_Base) {
-            List<String> gtLines = ((Slot_Base) slot).getTooltip(mc.thePlayer, advanced);
-            if (gtLines != null) lines.addAll(gtLines);
+        String label = null;
+        int x = slot.xDisplayPosition, y = slot.yDisplayPosition;
+        if (slot == gui.getClickedSlot() && gui.getDraggedStack() != null) {
+            if (!gui.getIsRightMouseClick() || stack == null) return;
+            stack = stack.copy();
+            stack.stackSize /= 2;
+        } else if (held != null && gui.getDragSplitting()
+            && gui.getDragSplittingSlots()
+                .contains(slot)) {
+                    if (gui.getDragSplittingSlots()
+                        .size() == 1) return;
+                    if (Container.func_94527_a(slot, held, true) && screen.inventorySlots.canDragIntoSlot(slot)) {
+                        int existing = stack == null ? 0 : stack.stackSize;
+                        stack = held.copy();
+                        Container
+                            .func_94525_a(gui.getDragSplittingSlots(), gui.getDragSplittingLimit(), stack, existing);
+                        int limit = Math.min(stack.getMaxStackSize(), slot.getSlotStackLimit());
+                        if (stack.stackSize > limit) {
+                            stack.stackSize = limit;
+                            label = EnumChatFormatting.YELLOW.toString() + limit;
+                        }
+                        GuiDraw.drawRect(x, y, 16, 16, 0x80FFFFFF);
+                    } else {
+                        gui.getDragSplittingSlots()
+                            .remove(slot);
+                        gui.invokeUpdateDragSplitting();
+                    }
+                }
+        if (stack == null) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        RenderItem renderItem = GuiScreenAccessor.getItemRender();
+        FontRenderer font = mc.fontRenderer;
+        float previousZ = renderItem.zLevel;
+        Platform.setupDrawItem();
+        try {
+            renderItem.zLevel = 100;
+            renderItem.renderItemAndEffectIntoGUI(font, mc.getTextureManager(), stack, x, y);
+            GuiDraw.afterRenderItemAndEffectIntoGUI(stack);
+            renderItem.renderItemOverlayIntoGUI(font, mc.getTextureManager(), stack, x, y, label);
+        } finally {
+            renderItem.zLevel = previousZ;
+            Platform.endDrawItem();
         }
-        return lines;
     }
 }

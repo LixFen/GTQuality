@@ -1,7 +1,9 @@
 package com.plainston.gtquality.fluid;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.Slot;
+import net.minecraft.inventory.Container;
 
 import com.plainston.gtquality.GTQualityConfig;
 
@@ -9,9 +11,26 @@ import gregapi.gui.ContainerClientBasicMachine;
 import gregapi.gui.Slot_Render;
 import gregapi.tileentity.machines.MultiTileEntityBasicMachine;
 
-final class GuiFluidInteractionClient {
+public final class GuiFluidInteractionClient {
 
     private GuiFluidInteractionClient() {}
+
+    public static boolean shiftClick(Container container, int x, int y, int button) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (!GTQualityConfig.guiFluidInteraction || !GuiScreen.isShiftKeyDown()
+            || (button != 0 && button != 1)
+            || mc.thePlayer.inventory.getItemStack() == null) return false;
+        for (Object entry : container.inventorySlots) {
+            if (entry instanceof Slot_Render slot && x >= slot.xDisplayPosition - 1
+                && x < slot.xDisplayPosition + 17
+                && y >= slot.yDisplayPosition - 1
+                && y < slot.yDisplayPosition + 17) {
+                mc.playerController.windowClick(container.windowId, slot.slotNumber, button, 1, mc.thePlayer);
+                return true;
+            }
+        }
+        return false;
+    }
 
     static Object create(EntityPlayer player, MultiTileEntityBasicMachine machine, int guiId) {
         return new FluidMachineScreen(player, machine, guiId);
@@ -27,24 +46,8 @@ final class GuiFluidInteractionClient {
 
         @Override
         protected void mouseClicked(int mouseX, int mouseY, int button) {
-            if (GTQualityConfig.guiFluidInteraction && isShiftKeyDown()
-                && (button == 0 || button == 1)
-                && mc.thePlayer.inventory.getItemStack() != null) {
-                int x = mouseX - getLeft();
-                int y = mouseY - getTop();
-                for (Object entry : inventorySlots.inventorySlots) {
-                    Slot slot = (Slot) entry;
-                    if (slot instanceof Slot_Render && x >= slot.xDisplayPosition - 1
-                        && x < slot.xDisplayPosition + 17
-                        && y >= slot.yDisplayPosition - 1
-                        && y < slot.yDisplayPosition + 17) {
-                        mc.playerController
-                            .windowClick(inventorySlots.windowId, slot.slotNumber, button, 1, mc.thePlayer);
-                        consumedShiftClick = true;
-                        return;
-                    }
-                }
-            }
+            consumedShiftClick = shiftClick(inventorySlots, mouseX - getLeft(), mouseY - getTop(), button);
+            if (consumedShiftClick) return;
             super.mouseClicked(mouseX, mouseY, button);
         }
 

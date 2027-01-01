@@ -65,21 +65,13 @@ final class GtGuiToolActions {
                     true));
         }
         add(actions, "screwdriver", CS.TOOL_screwdriver, LH.get(LH.TOOL_TO_TOGGLE_SCREWDRIVER), false);
-        if (hasAutomation(machine, true)) add(
+        if (hasAutomation(machine)) add(
             actions,
-            "auto_inputs",
+            "automation",
             CS.TOOL_monkeywrench,
-            LH.get(LH.TOOL_TO_TOGGLE_AUTO_INPUTS_MONKEY_WRENCH),
-            true);
-        if (hasAutomation(machine, false)) add(
-            actions,
-            "auto_outputs",
-            CS.TOOL_monkeywrench,
-            LH.get(LH.TOOL_TO_TOGGLE_AUTO_OUTPUTS_MONKEY_WRENCH),
+            StatCollector.translateToLocal("gtquality.tool.automation"),
             true);
         add(actions, "soft_hammer", CS.TOOL_softhammer, LH.get(LH.TOOL_TO_RESET_SOFT_HAMMER), false);
-        if (machine.mRequiresIgnition)
-            add(actions, "igniter", CS.TOOL_igniter, LH.get(LH.REQUIREMENT_IGNITE_FIRE), false);
         if (hasFluidTanks(machine))
             add(actions, "plunger", CS.TOOL_plunger, StatCollector.translateToLocal("gtquality.tool.plunger"), false);
         add(actions, "magnifier", CS.TOOL_magnifyingglass, LH.get(LH.TOOL_TO_DETAIL_MAGNIFYINGGLASS), false);
@@ -96,10 +88,11 @@ final class GtGuiToolActions {
         return LH.get(CS.TOOL_LOCALISER_PREFIX + toolType, toolType);
     }
 
-    private static boolean hasAutomation(MultiTileEntityBasicMachine machine, boolean input) {
-        if (machine.mRecipes == null) return false;
-        return input ? machine.mRecipes.mInputItemsCount > 0 || machine.mRecipes.mInputFluidCount > 0
-            : machine.mRecipes.mOutputItemsCount > 0 || machine.mRecipes.mOutputFluidCount > 0;
+    private static boolean hasAutomation(MultiTileEntityBasicMachine machine) {
+        for (int flags : GtSideRoles.compute(machine)) {
+            if (GtSideRoles.hasAutomation(flags)) return true;
+        }
+        return false;
     }
 
     private static boolean hasFluidTanks(MultiTileEntityBasicMachine machine) {
@@ -107,22 +100,18 @@ final class GtGuiToolActions {
             || machine.mTanksOutput != null && machine.mTanksOutput.length > 0;
     }
 
-    static boolean allows(TileEntity tile, String toolType, byte side, boolean[] requiresSideOut) {
+    static boolean allows(TileEntity tile, String toolType, byte side) {
         if (tile == null || toolType == null) return false;
-        boolean sideRequired = false;
-        boolean found = false;
         for (GtToolAction action : build(tile)) {
             if (!action.toolType()
                 .equals(toolType)) continue;
-            found = true;
-            if (action.requiresSide()) {
-                sideRequired = true;
-                break;
+            if (!action.requiresSide()) return side == CS.SIDE_ANY;
+            if (side < CS.SIDE_DOWN || side > CS.SIDE_EAST) return false;
+            if ("automation".equals(action.id()) && tile instanceof MultiTileEntityBasicMachine machine) {
+                return GtSideRoles.hasAutomation(GtSideRoles.compute(machine)[side]);
             }
+            return true;
         }
-        if (requiresSideOut != null) requiresSideOut[0] = sideRequired;
-        if (!found) return false;
-        if (sideRequired) return side >= CS.SIDE_DOWN && side <= CS.SIDE_EAST;
-        return side >= CS.SIDE_DOWN && side <= CS.SIDE_ANY;
+        return false;
     }
 }

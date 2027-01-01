@@ -73,6 +73,7 @@ public final class CreativeTankPackets {
                 if (message.action == 1 && message.rate >= 0) tank.outputRate = message.rate;
                 if (message.action == 2) tank.autoOutput = !tank.autoOutput;
                 if (message.action == 3) tank.selectFluid(null);
+                if (message.action == 4) tank.autoOutput = message.rate != 0;
                 tank.markDirty();
                 player.openContainer.detectAndSendChanges();
             });

@@ -108,8 +108,6 @@ final class GtToolSupport {
                 return CS.ToolsGT.SOFTHAMMER;
             case CS.TOOL_magnifyingglass:
                 return CS.ToolsGT.MAGNIFYING_GLASS;
-            case CS.TOOL_igniter:
-                return CS.ToolsGT.FLINT_AND_TINDER;
             case CS.TOOL_plunger:
                 return CS.ToolsGT.PLUNGER;
             case CS.TOOL_scoop:

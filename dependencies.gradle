@@ -79,6 +79,10 @@ dependencies {
     devOnlyNonPublishable("com.github.GTNewHorizons:ModularUI2:2.4.9-1.7.10:dev") {
         transitive = false
     }
+    // InventoryBogoSorter is optional at runtime; the development client includes it for the integration.
+    devOnlyNonPublishable("com.github.GTNewHorizons:InventoryBogoSorter:1.4.3-GTNH:dev") {
+        transitive = false
+    }
     compileOnly("com.github.GTNewHorizons:lwjgl3ify:3.0.34:api") {
         transitive = false
     }

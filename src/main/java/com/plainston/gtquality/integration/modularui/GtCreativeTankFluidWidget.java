@@ -8,6 +8,7 @@ import net.minecraftforge.fluids.FluidStack;
 
 import org.jetbrains.annotations.NotNull;
 
+import com.cleanroommc.modularui.api.IThemeApi;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.drawable.GuiDraw;
@@ -33,7 +34,7 @@ final class GtCreativeTankFluidWidget extends Widget<GtCreativeTankFluidWidget>
 
     GtCreativeTankFluidWidget(CreativeTankContainer container) {
         this.container = container;
-        disableThemeBackground(true);
+        background(Gt5uTextures.SLOT_FLUID);
         disableHoverBackground();
         disableHoverOverlay();
         tooltipBuilder(tooltip -> {
@@ -61,13 +62,16 @@ final class GtCreativeTankFluidWidget extends Widget<GtCreativeTankFluidWidget>
 
     @Override
     public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
-        Gt5uTextures.SLOT_FLUID.draw(context, 0, 0, 18, 18, getActiveWidgetTheme(widgetTheme, false));
         FluidStack fluid = container.fluid;
         if (fluid != null) {
             GuiDraw.drawFluidTexture(fluid, 1, 1, 16, 16, context.getCurrentDrawingZ());
         }
-        if (isHovering()) {
-            GuiDraw.drawRect(1, 1, 16, 16, 0x60FFFFFF);
+        if (context.getTopHovered() == this) {
+            int color = getPanel().getTheme()
+                .getWidgetTheme(IThemeApi.FLUID_SLOT)
+                .getTheme()
+                .getSlotHoverColor();
+            GuiDraw.drawRect(1, 1, 16, 16, color);
         }
     }
 

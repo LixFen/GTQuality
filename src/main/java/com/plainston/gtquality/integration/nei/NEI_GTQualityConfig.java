@@ -65,7 +65,10 @@ public class NEI_GTQualityConfig implements IConfigureNEI {
             new AdvancedCraftingOverlayHandler(),
             "crafting");
         if (ModularUiAvailability.isAvailable()) {
-            API.registerGuiOverlayHandler(ModularGtScreen.class, new AdvancedCraftingOverlayHandler(), "crafting");
+            API.registerGuiOverlayHandler(
+                ModularGtScreen.CraftingTable.class,
+                new AdvancedCraftingOverlayHandler(),
+                "crafting");
         }
         MinecraftForge.EVENT_BUS.unregister(this);
     }
