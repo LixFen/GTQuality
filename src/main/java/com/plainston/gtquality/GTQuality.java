@@ -55,7 +55,7 @@ public class GTQuality {
     @EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         CreativeTank.register();
-        GTQualityConfig.load(event.getSuggestedConfigurationFile());
+        GTQualityConfig.load(event.getSuggestedConfigurationFile(), Loader.isModLoaded("gaiablossom") ? 0.0F : 0.14F);
         if (event.getSide()
             .isClient()) PipeFlowTexture.init();
     }
@@ -116,12 +116,12 @@ public class GTQuality {
         MoldTooltip.register();
         MinecraftForge.EVENT_BUS.register(new MoldTooltip());
         MinecraftForge.EVENT_BUS.register(new ScaffoldClimb());
-        if (GTQualityConfig.heatHazmatFireImmunity) MinecraftForge.EVENT_BUS.register(new HeatHazmatFireImmunity());
+        MinecraftForge.EVENT_BUS.register(new HeatHazmatFireImmunity());
         if (event.getSide()
             .isClient() && GTQualityConfig.gtmToolBars
             && !Loader.isModLoaded("duradisplay")) InventoryBarRenderer.install();
         if (event.getSide()
-            .isClient() && GTQualityConfig.fixGt6HardcodedStrings) {
+            .isClient()) {
             MinecraftForge.EVENT_BUS.register(new GT6TooltipLocalizer());
         }
         if (event.getSide()
