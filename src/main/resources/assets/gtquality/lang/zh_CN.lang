@@ -1,3 +1,9 @@
+gtquality.config.tankBars=显示储罐容量条
+gtquality.config.tankBars.tooltip=为非空 GT6 储罐显示容量条。需要启用 gtmToolBars。
+gtquality.config.tankBarPosition=储罐容量条位置
+gtquality.config.tankBarPosition.tooltip=RIGHT 在右侧竖放，液体向上、气体向下填充。BOTTOM 在底部横放，从左往右填充。
+gtquality.config.tankBarDisplay=储罐容量条显示方式
+gtquality.config.tankBarDisplay.tooltip=ALWAYS 一直显示，SHIFT 仅在按住 Shift 时显示。
 gtquality.wdmla.temperature=温度
 gtquality.pipe.output_only=管道端口：只出不进
 gtquality.pipe.bidirectional=管道端口：允许双向流动

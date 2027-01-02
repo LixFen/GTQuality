@@ -28,7 +28,6 @@
     "fluid.FluidTankGTMixin"
   ],
   "client": [
-    "client.BatteryBarMixin",
     "client.ContainedMaterialsMixin",
     "client.SensorWireBendMixin",
     "client.MultiblockPreviewCaptureMixin",

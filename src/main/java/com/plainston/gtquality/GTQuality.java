@@ -22,8 +22,8 @@ import com.plainston.gtquality.mold.MoldInteraction;
 import com.plainston.gtquality.mold.MoldPackets;
 import com.plainston.gtquality.mold.MoldTooltip;
 import com.plainston.gtquality.movement.ScaffoldClimb;
+import com.plainston.gtquality.render.InventoryBarRenderer;
 import com.plainston.gtquality.render.PipeFlowTexture;
-import com.plainston.gtquality.render.ToolBarRenderer;
 import com.plainston.gtquality.tools.DrillInteraction;
 
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -119,7 +119,7 @@ public class GTQuality {
         if (GTQualityConfig.heatHazmatFireImmunity) MinecraftForge.EVENT_BUS.register(new HeatHazmatFireImmunity());
         if (event.getSide()
             .isClient() && GTQualityConfig.gtmToolBars
-            && !Loader.isModLoaded("duradisplay")) ToolBarRenderer.install();
+            && !Loader.isModLoaded("duradisplay")) InventoryBarRenderer.install();
         if (event.getSide()
             .isClient() && GTQualityConfig.fixGt6HardcodedStrings) {
             MinecraftForge.EVENT_BUS.register(new GT6TooltipLocalizer());

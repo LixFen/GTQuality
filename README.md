@@ -30,7 +30,7 @@ GTQuality 是面向 Minecraft 1.7.10、Forge 和 GregTech 6 的辅助模组，�
 
 - **传感器侧向连线**：红石线从传感器上下左右侧面连接时，补齐连线。通过客户端配置 `sensorWireConnections` 开启。
 - **WDMla 集成**：提供 GT6 机器状态、物品内容、配方进度与产物、材料和储罐等信息，也注册 GT6 储存与采掘提示。WDMla 为可选依赖；`wdmlaIntegration` 可关闭全部 GTQuality 的 WDMla 注册。若开启此项，建议移除[OO](https://github.com/exzhawk/OmniOcular)中GT6的脚本。
-- **工具与电池状态条**：用GTM进度条显示工具耐久和充能；GT6 电池在物品图标底部显示单独的渐变能量条，优先使用电池组件填充流体的颜色，无填充流体时使用电池自身颜色。安装 DuraDisplay 时，此渲染功能不会启用。
+- **工具、电池与储罐状态条**：用 GTM 进度条显示工具耐久和充能。包括电池，储罐等。
 - **NEI 集成**：在 NEI Catalyst 支持 GT6 配方 handler；并提供高级工作台的配方填充支持。过滤器的 GUI 支持拖入 NEI 幻影物品。
 - **机器配方独立布局**：移植 GTQualityNeo 的 JEI 风格槽位布局，安装时需使用 `2.8.164-GTNH` 或更新版本 NEI。
 - **机器配方卡合并**：在查询结果中，将同量单流体替代配方和同一 GT6 `Any` 材料族的替代输入合并为一张卡。
@@ -57,7 +57,10 @@ GTQuality 是面向 Minecraft 1.7.10、Forge 和 GregTech 6 的辅助模组，�
 
 | 配置项 | 分类 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `gtmToolBars` | `client` | `true` | 启用工具耐久、充能和电池渐变能量条。 |
+| `gtmToolBars` | `client` | `true` | 启用工具耐久与充能条、电池渐变能量条和储罐容量条。 |
+| `tankBars` | `client` | `true` | 非空储罐容量条总开关，需要启用 `gtmToolBars`。 |
+| `tankBarPosition` | `client` | `RIGHT` | `RIGHT` 右侧竖放，`BOTTOM` 底部横放。 |
+| `tankBarDisplay` | `client` | `ALWAYS` | `ALWAYS` 一直显示，`SHIFT` 仅按住 Shift 时显示。 |
 | `alwaysShowContainedMaterials` | `client` | `false` | 开启后，即使未启用 F3+H 高级提示，也会在物品提示中显示 GT6 材料组成及其熔点、沸点和重量。 |
 | `sensorWireConnections` | `client` | `false` | 补齐 GT6 传感器侧面的红石连线；关闭时保留原版渲染，修改后需重启游戏。 |
 | `wdmlaIntegration` | `client` | `true` | 启用 GTQuality 的 WDMla HUD、储存和采掘提示注册。关闭后需重启游戏。 |

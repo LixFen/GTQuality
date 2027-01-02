@@ -1,3 +1,6 @@
+gtquality.config.tankBars=Show tank capacity bars
+gtquality.config.tankBarPosition=Tank bar position
+gtquality.config.tankBarDisplay=Tank bar visibility
 gtquality.wdmla.temperature=Temperature
 gtquality.pipe.output_only=Pipe side: output only
 gtquality.pipe.bidirectional=Pipe side: input and output allowed

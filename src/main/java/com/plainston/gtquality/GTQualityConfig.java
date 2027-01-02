@@ -9,6 +9,9 @@ import cpw.mods.fml.common.Loader;
 public final class GTQualityConfig {
 
     public static boolean gtmToolBars;
+    private static volatile boolean tankBars;
+    public static volatile boolean tankBarBottom;
+    private static volatile boolean tankBarShiftOnly;
     public static boolean alwaysShowContainedMaterials;
     public static boolean modularMachineUi;
     public static boolean sensorWireConnections;
@@ -43,7 +46,7 @@ public final class GTQualityConfig {
             "gtmToolBars",
             "client",
             true,
-            "Show GTM-style tool durability/charge bars and fluid-colored battery charge bars in GUIs.");
+            "Show GTM-style tool bars, fluid-colored battery bars and fluid-textured tank bars in GUIs.");
         alwaysShowContainedMaterials = config.getBoolean(
             "alwaysShowContainedMaterials",
             "client",
@@ -165,6 +168,41 @@ public final class GTQualityConfig {
             0.0F,
             2.0F,
             "Extra downward movement on GT6 scaffolds at maximum downward pitch, in blocks per tick. Set to 0 to disable.");
+        applyLiveSettings();
         if (config.hasChanged()) config.save();
+    }
+
+    static void saveChanges() {
+        applyLiveSettings();
+        config.save();
+    }
+
+    public static boolean showTankBar(boolean shiftDown) {
+        return tankBars && (!tankBarShiftOnly || shiftDown);
+    }
+
+    private static void applyLiveSettings() {
+        tankBars = config.getBoolean(
+            "tankBars",
+            "client",
+            true,
+            "Show capacity bars on non-empty GT6 tanks. Requires gtmToolBars.",
+            "gtquality.config.tankBars");
+        tankBarBottom = "BOTTOM".equalsIgnoreCase(
+            config.getString(
+                "tankBarPosition",
+                "client",
+                "RIGHT",
+                "Tank bar position: RIGHT (vertical) or BOTTOM (horizontal).",
+                new String[] { "RIGHT", "BOTTOM" },
+                "gtquality.config.tankBarPosition"));
+        tankBarShiftOnly = "SHIFT".equalsIgnoreCase(
+            config.getString(
+                "tankBarDisplay",
+                "client",
+                "ALWAYS",
+                "Show tank bars ALWAYS or only while holding SHIFT.",
+                new String[] { "ALWAYS", "SHIFT" },
+                "gtquality.config.tankBarDisplay"));
     }
 }
